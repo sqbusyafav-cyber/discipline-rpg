@@ -3,7 +3,7 @@
 const tg=window.Telegram?.WebApp;
 if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#09090D");tg.setBackgroundColor("#09090D")}catch(_){}}
 const KEY="discipline-rpg-player-v2";
-const initial={schemaVersion:2,profile:{displayName:"Путник Бездны",title:"Новичок"},progression:{level:1,totalXp:0,currentLevelXp:0},stats:{strength:1,intelligence:1,discipline:1,energy:1},statPointsEarned:{strength:0,intelligence:0,discipline:0,energy:0},currency:{coins:0},tasks:{dailyDate:"",weeklyKey:"",monthlyKey:"",daily:[],weekly:[],monthly:[]},settings:{reducedMotion:false,permanentHabits:[],focus:"balanced",recentDailyTaskIds:[]}};
+const initial={schemaVersion:2,profile:{displayName:"Путник Бездны",title:"Новичок"},progression:{level:1,totalXp:0,currentLevelXp:0},stats:{strength:1,intelligence:1,discipline:1,energy:1},statPointsEarned:{strength:0,intelligence:0,discipline:0,energy:0},currency:{coins:0},tasks:{dailyDate:"",weeklyKey:"",monthlyKey:"",daily:[],weekly:[],monthly:[]},quests:[],settings:{reducedMotion:false,permanentHabits:[],focus:"balanced",recentDailyTaskIds:[]}};
 const taskPool={
 daily:[
 {id:"d-strength-1",title:"Разбуди силу",description:"Выполни короткую физическую тренировку по своему уровню.",stat:"strength",secondary:"discipline",difficulty:"easy",kind:"СИЛА"},
@@ -55,6 +55,7 @@ function load(){
   p.statPointsEarned={...initial.statPointsEarned,...v.statPointsEarned};
   p.currency={...initial.currency,...v.currency};
   p.tasks={...initial.tasks,...v.tasks};
+  p.quests=Array.isArray(v.quests)?v.quests:[];
   p.settings={...initial.settings,...(v.settings||{})};
   p.settings.permanentHabits=Array.isArray(p.settings.permanentHabits)?p.settings.permanentHabits:[];
   p.settings.focus=["balanced","strength","intelligence","discipline","energy"].includes(p.settings.focus)?p.settings.focus:"balanced";
@@ -73,7 +74,17 @@ document.querySelectorAll("[data-task-period]").forEach(b=>b.addEventListener("c
 const taskFilters={stat:"all",difficulty:"all"};
 document.getElementById("task-filter-stat")?.addEventListener("change",event=>{taskFilters.stat=event.target.value;const active=document.querySelector("[data-task-period].is-selected")?.dataset.taskPeriod||"daily";renderTasks(active)});
 document.getElementById("task-filter-difficulty")?.addEventListener("change",event=>{taskFilters.difficulty=event.target.value;const active=document.querySelector("[data-task-period].is-selected")?.dataset.taskPeriod||"daily";renderTasks(active)});
-document.querySelectorAll(".quest-type").forEach(b=>b.addEventListener("click",()=>document.querySelectorAll(".quest-type").forEach(x=>x.classList.toggle("is-selected",x===b))));
+let activeQuestType="ordinary",activeQuestStatus="available";
+document.querySelectorAll("[data-quest-type]").forEach(b=>b.addEventListener("click",()=>{
+ activeQuestType=b.dataset.questType;
+ document.querySelectorAll("[data-quest-type]").forEach(x=>x.classList.toggle("is-selected",x===b));
+ renderQuests();
+}));
+document.querySelectorAll("[data-quest-status]").forEach(b=>b.addEventListener("click",()=>{
+ activeQuestStatus=b.dataset.questStatus;
+ document.querySelectorAll("[data-quest-status]").forEach(x=>x.classList.toggle("is-selected",x===b));
+ renderQuests();
+}));
 const sub=document.getElementById("subpage-view");
 document.querySelectorAll("[data-subpage]").forEach(b=>b.addEventListener("click",()=>{
  document.getElementById("subpage-title").textContent=titles[b.dataset.subpage]||"Раздел";
@@ -282,6 +293,37 @@ function renderTasks(period="daily"){
  }).join("");
  list.querySelectorAll("[data-details]").forEach(b=>b.addEventListener("click",()=>openTaskDetails(b.dataset.details,period)));
 }
+const questCatalog=[
+ {id:"q-ordinary-first-step",type:"ordinary",title:"Первый рубеж",description:"Выбери одну небольшую цель, которую давно откладывал, и доведи её до конкретного результата.",difficulty:"medium",rarity:"Обычный",stat:"discipline",secondary:"intelligence",rewardLabel:"XP · SP · возможная находка",requirement:"Доступен с 1 уровня"},
+ {id:"q-special-inner-strength",type:"special",title:"Проверка характера",description:"Выполни личную задачу, требующую заметного усилия и последовательности.",difficulty:"hard",rarity:"Редкий",stat:"strength",secondary:"discipline",rewardLabel:"XP · SP · редкая награда",requirement:"Требует характеристики 3+"},
+ {id:"q-chain-path",type:"chain",title:"Путь становления",description:"Начни последовательную цепочку испытаний. Следующая глава откроется после завершения предыдущей.",difficulty:"medium",rarity:"Особая",stat:"intelligence",secondary:"discipline",rewardLabel:"Награды за этапы цепочки",requirement:"Главы открываются последовательно"},
+ {id:"q-trial-awakening",type:"trial",title:"Испытание пробуждения",description:"Прими комплексный вызов, объединяющий несколько направлений развития.",difficulty:"veryhard",rarity:"Эпическая",stat:"energy",secondary:"strength",rewardLabel:"XP · SP · особая добыча",requirement:"Открывается по условиям прогресса"}
+];
+const questTypeNames={ordinary:"ОБЫЧНЫЙ КВЕСТ",special:"ОСОБЫЙ КВЕСТ",chain:"ЦЕПОЧКА КВЕСТОВ",trial:"ИСПЫТАНИЕ"};
+const questLimits={ordinary:3,special:2,chain:1,trial:1};
+function questStatus(id){return player.quests.find(q=>q.id===id)?.status||"available"}
+function renderQuests(){
+ const list=document.getElementById("quest-list");if(!list)return;
+ const active=player.quests.filter(q=>q.status==="active");
+ const totalLimit=Object.values(questLimits).reduce((a,b)=>a+b,0);
+ const capacity=document.getElementById("quest-capacity-count");
+ if(capacity)capacity.textContent=active.length+" / "+totalLimit;
+ const items=questCatalog.filter(q=>q.type===activeQuestType&&questStatus(q.id)===activeQuestStatus);
+ if(!items.length){list.innerHTML='<div class="quest-empty">'+(activeQuestStatus==="available"?"Пока нет доступных квестов этой категории.":"В этой категории пока нет квестов в выбранном разделе.")+'</div>';return}
+ list.innerHTML=items.map(q=>{
+  const status=questStatus(q.id),count=active.filter(a=>a.type===q.type).length;
+  const disabled=status==="available"&&(count>=questLimits[q.type]||active.length>=totalLimit);
+  const label=status==="active"?"Квест принят":status==="completed"?"Завершён":disabled?"Лимит активных квестов":"Принять квест";
+  return '<article class="quest-card"><div class="quest-card-top"><span class="quest-type-label">'+questTypeNames[q.type]+'</span><span class="quest-rarity">'+q.rarity+'</span></div><h3>'+q.title+'</h3><p>'+q.description+'</p><div class="quest-meta"><span>'+difficultyNames[q.difficulty]+'</span><span>'+statNames[q.stat]+' / '+statNames[q.secondary]+'</span><span>'+q.rewardLabel+'</span></div><p class="task-detail-note">'+q.requirement+'</p><button class="quest-action" data-quest-accept="'+q.id+'" '+(status!=="available"||disabled?"disabled":"")+'>'+label+'</button></article>';
+ }).join("");
+ list.querySelectorAll("[data-quest-accept]").forEach(button=>button.addEventListener("click",()=>{
+  const quest=questCatalog.find(q=>q.id===button.dataset.questAccept);if(!quest||questStatus(quest.id)!=="available")return;
+  const activeNow=player.quests.filter(q=>q.status==="active");
+  if(activeNow.length>=totalLimit||activeNow.filter(q=>q.type===quest.type).length>=questLimits[quest.type]){toast("Достигнут лимит активных квестов");return}
+  player.quests.push({id:quest.id,type:quest.type,status:"active",acceptedAt:new Date().toISOString()});
+  save();renderQuests();toast("Квест добавлен в активные");
+ }));
+}
 function renderPlayer(){
  const lvl=player.progression.level,need=requiredXp(lvl);
  document.getElementById("hero-name").textContent=player.profile.displayName;
@@ -331,6 +373,7 @@ document.getElementById("backup-import-file")?.addEventListener("change",e=>{imp
 ensureDaily();
 renderHabitPicker();
 renderTasks();
+renderQuests();
 renderPlayer();
 save();
 window.DisciplineRPG={showScreen:show,savePlayer:save,getPlayer:()=>clone(player),completeTask};
