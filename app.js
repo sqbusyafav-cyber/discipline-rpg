@@ -3,7 +3,7 @@
 const tg=window.Telegram?.WebApp;
 if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#09090D");tg.setBackgroundColor("#09090D")}catch(_){}}
 const KEY="discipline-rpg-player-v2";
-const initial={schemaVersion:2,profile:{displayName:"Путник Бездны",title:"Новичок"},progression:{level:1,totalXp:0,currentLevelXp:0},stats:{strength:1,intelligence:1,discipline:1,energy:1},statPointsEarned:{strength:0,intelligence:0,discipline:0,energy:0},currency:{coins:0},tasks:{dailyDate:"",daily:[],weekly:[],monthly:[]},settings:{reducedMotion:false}};
+const initial={schemaVersion:2,profile:{displayName:"Путник Бездны",title:"Новичок"},progression:{level:1,totalXp:0,currentLevelXp:0},stats:{strength:1,intelligence:1,discipline:1,energy:1},statPointsEarned:{strength:0,intelligence:0,discipline:0,energy:0},currency:{coins:0},tasks:{dailyDate:"",weeklyKey:"",monthlyKey:"",daily:[],weekly:[],monthly:[]},settings:{reducedMotion:false}};
 const taskPool={
 daily:[
 {id:"d-strength-1",title:"Разбуди силу",description:"Выполни короткую физическую тренировку по своему уровню.",stat:"strength",secondary:"discipline",difficulty:"easy",kind:"СИЛА"},
@@ -54,12 +54,17 @@ document.getElementById("subpage-back").addEventListener("click",()=>sub.hidden=
 function toast(message){const el=document.getElementById("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),1800)}
 function localDateKey(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
 function ensureDaily(){
- const today=localDateKey();
+ const now=new Date(),today=localDateKey();
+ const monday=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
+ const weekKey=localDateKeyFrom(monday);
+ const monthKey=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
  if(player.tasks.dailyDate!==today){player.tasks.dailyDate=today;player.tasks.daily=taskPool.daily.map(t=>({...t,completed:false}))}
- if(!player.tasks.weekly?.length)player.tasks.weekly=taskPool.weekly.map(t=>({...t,completed:false}));
- if(!player.tasks.monthly?.length)player.tasks.monthly=taskPool.monthly.map(t=>({...t,completed:false}));
+ if(player.tasks.weeklyKey!==weekKey){player.tasks.weeklyKey=weekKey;player.tasks.weekly=taskPool.weekly.map(t=>({...t,completed:false}))}
+ if(player.tasks.monthlyKey!==monthKey){player.tasks.monthlyKey=monthKey;player.tasks.monthly=taskPool.monthly.map(t=>({...t,completed:false}))}
  save();
 }
+function localDateKeyFrom(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
 function requiredXp(level){return Math.round(150+(level-1)*(15000-150)/98)}
 function awardTask(task){
  const xp=xpBase[task.difficulty],sp=spBase[task.difficulty];
@@ -119,7 +124,7 @@ function renderPlayer(){
  ["strength","intelligence","discipline","energy"].forEach((k,i)=>{if(charStats[i])charStats[i].textContent=player.stats[k].toFixed(1)});
  const heroTitle=document.getElementById("hero-title");
  if(heroTitle)heroTitle.textContent=player.profile.title+" · Путь продолжается";
- const homeProgress=document.querySelector(".section-title .section-note");
+ const homeProgress=document.getElementById("home-task-progress");
  if(homeProgress)homeProgress.textContent=player.tasks.daily.filter(t=>t.completed).length+" / 5";
 }
 ensureDaily();
