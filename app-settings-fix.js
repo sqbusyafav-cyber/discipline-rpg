@@ -84,7 +84,7 @@ document.getElementById("subpage-back").addEventListener("click",()=>sub.hidden=
 function toast(message){const el=document.getElementById("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),1800)}
 function localDateKey(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
 function difficultyRank(value){return ({easy:1,medium:2,hard:3,veryhard:4,challenge:5})[value]||1}
-function maxDailyDifficulty(level){return level<5?1:level<15?2:level<40?3:level<70?3:4}
+function maxDailyDifficulty(level){return level<5?2:level<15?2:level<40?3:level<70?3:4}
 function stableHash(value){let hash=0;for(let i=0;i<value.length;i++)hash=(hash*31+value.charCodeAt(i))>>>0;return hash}
 function chooseRotatingTasks(dateKey,count,excludedIds){
  const level=player.progression.level;
