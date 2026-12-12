@@ -275,7 +275,7 @@ document.getElementById("task-modal-complete")?.addEventListener("click",()=>{
  const current={...activeTaskModal};
  completeTask(current.id,current.period);
 });
-document.addEventListener("keydown",event=>{if(event.key==="Escape")closeTaskDetails()});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"){closeTaskDetails();closeQuestDetails()}});
 function renderTasks(period="daily"){
  const tasks=player.tasks[period]||[];
  const done=tasks.filter(t=>t.completed).length;
@@ -302,6 +302,47 @@ const questCatalog=[
 const questTypeNames={ordinary:"ОБЫЧНЫЙ КВЕСТ",special:"ОСОБЫЙ КВЕСТ",chain:"ЦЕПОЧКА КВЕСТОВ",trial:"ИСПЫТАНИЕ"};
 const questLimits={ordinary:3,special:2,chain:1,trial:1};
 function questStatus(id){return player.quests.find(q=>q.id===id)?.status||"available"}
+let activeQuestModalId=null;
+function openQuestDetails(id){
+ const quest=questCatalog.find(q=>q.id===id);if(!quest)return;
+ activeQuestModalId=id;
+ const record=player.quests.find(q=>q.id===id);
+ const status=record?.status||"available";
+ const modal=document.getElementById("quest-modal");
+ document.getElementById("quest-modal-type").textContent=questTypeNames[quest.type];
+ document.getElementById("quest-modal-title").textContent=quest.title;
+ const content=document.getElementById("quest-modal-content");
+ const stateNote=status==="active"?"Квест принят. Подробные условия и отслеживание прогресса будут подключены следующим этапом.":status==="completed"?"Этот квест уже завершён.":"Ознакомься с описанием перед принятием квеста.";
+ content.innerHTML='<div class="task-detail-block"><span class="task-detail-label">ОПИСАНИЕ</span><p>'+escapeHTML(quest.description)+'</p></div>'+
+  '<div class="task-detail-block"><span class="task-detail-label">СЛОЖНОСТЬ И РЕДКОСТЬ</span><p>'+escapeHTML(difficultyNames[quest.difficulty])+' · '+escapeHTML(quest.rarity)+'</p></div>'+
+  '<div class="task-detail-block"><span class="task-detail-label">ХАРАКТЕРИСТИКИ</span><p>'+escapeHTML(statNames[quest.stat])+' — основная · '+escapeHTML(statNames[quest.secondary])+' — дополнительная</p></div>'+
+  '<div class="task-detail-block"><span class="task-detail-label">УСЛОВИЯ ДОСТУПА</span><p>'+escapeHTML(quest.requirement)+'</p></div>'+
+  '<div class="task-detail-block"><span class="task-detail-label">КАТЕГОРИИ НАГРАД</span><p>'+escapeHTML(quest.rewardLabel)+'</p></div>'+
+  '<p class="task-detail-note">'+escapeHTML(stateNote)+'</p>';
+ const actions=document.getElementById("quest-modal-actions");
+ const accept=document.getElementById("quest-modal-accept");
+ actions.hidden=status!=="available";
+ const active=player.quests.filter(q=>q.status==="active");
+ const totalLimit=Object.values(questLimits).reduce((a,b)=>a+b,0);
+ const blocked=active.length>=totalLimit||active.filter(q=>q.type===quest.type).length>=questLimits[quest.type];
+ accept.disabled=blocked;
+ accept.textContent=blocked?"Лимит активных квестов":"Принять квест";
+ modal.hidden=false;document.body.classList.add("modal-open");
+}
+function closeQuestDetails(){
+ const modal=document.getElementById("quest-modal");if(modal)modal.hidden=true;
+ document.body.classList.remove("modal-open");activeQuestModalId=null;
+}
+document.querySelectorAll("[data-quest-modal-close]").forEach(button=>button.addEventListener("click",closeQuestDetails));
+document.getElementById("quest-modal-accept")?.addEventListener("click",()=>{
+ if(!activeQuestModalId)return;
+ const quest=questCatalog.find(q=>q.id===activeQuestModalId);if(!quest||questStatus(quest.id)!=="available")return;
+ const active=player.quests.filter(q=>q.status==="active");
+ const totalLimit=Object.values(questLimits).reduce((a,b)=>a+b,0);
+ if(active.length>=totalLimit||active.filter(q=>q.type===quest.type).length>=questLimits[quest.type]){toast("Достигнут лимит активных квестов");return}
+ player.quests.push({id:quest.id,type:quest.type,status:"active",acceptedAt:new Date().toISOString()});
+ save();closeQuestDetails();renderQuests();toast("Квест добавлен в активные");
+});
 function renderQuests(){
  const list=document.getElementById("quest-list");if(!list)return;
  const active=player.quests.filter(q=>q.status==="active");
@@ -314,15 +355,9 @@ function renderQuests(){
   const status=questStatus(q.id),count=active.filter(a=>a.type===q.type).length;
   const disabled=status==="available"&&(count>=questLimits[q.type]||active.length>=totalLimit);
   const label=status==="active"?"Квест принят":status==="completed"?"Завершён":disabled?"Лимит активных квестов":"Принять квест";
-  return '<article class="quest-card"><div class="quest-card-top"><span class="quest-type-label">'+questTypeNames[q.type]+'</span><span class="quest-rarity">'+q.rarity+'</span></div><h3>'+q.title+'</h3><p>'+q.description+'</p><div class="quest-meta"><span>'+difficultyNames[q.difficulty]+'</span><span>'+statNames[q.stat]+' / '+statNames[q.secondary]+'</span><span>'+q.rewardLabel+'</span></div><p class="task-detail-note">'+q.requirement+'</p><button class="quest-action" data-quest-accept="'+q.id+'" '+(status!=="available"||disabled?"disabled":"")+'>'+label+'</button></article>';
+  return '<article class="quest-card"><div class="quest-card-top"><span class="quest-type-label">'+questTypeNames[q.type]+'</span><span class="quest-rarity">'+escapeHTML(q.rarity)+'</span></div><h3>'+escapeHTML(q.title)+'</h3><p>'+escapeHTML(q.description)+'</p><div class="quest-meta"><span>'+escapeHTML(difficultyNames[q.difficulty])+'</span><span>'+escapeHTML(statNames[q.stat])+' / '+escapeHTML(statNames[q.secondary])+'</span><span>'+escapeHTML(q.rewardLabel)+'</span></div><button class="quest-action" data-quest-details="'+escapeHTML(q.id)+'">'+(status==="active"?"Открыть активный квест":status==="completed"?"Посмотреть результат":"Подробнее о квесте")+'</button></article>';
  }).join("");
- list.querySelectorAll("[data-quest-accept]").forEach(button=>button.addEventListener("click",()=>{
-  const quest=questCatalog.find(q=>q.id===button.dataset.questAccept);if(!quest||questStatus(quest.id)!=="available")return;
-  const activeNow=player.quests.filter(q=>q.status==="active");
-  if(activeNow.length>=totalLimit||activeNow.filter(q=>q.type===quest.type).length>=questLimits[quest.type]){toast("Достигнут лимит активных квестов");return}
-  player.quests.push({id:quest.id,type:quest.type,status:"active",acceptedAt:new Date().toISOString()});
-  save();renderQuests();toast("Квест добавлен в активные");
- }));
+ list.querySelectorAll("[data-quest-details]").forEach(button=>button.addEventListener("click",()=>openQuestDetails(button.dataset.questDetails)));
 }
 function renderPlayer(){
  const lvl=player.progression.level,need=requiredXp(lvl);
