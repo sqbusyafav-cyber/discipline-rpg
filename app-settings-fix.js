@@ -301,7 +301,17 @@ const questCatalog=[
 ];
 const questTypeNames={ordinary:"ОБЫЧНЫЙ КВЕСТ",special:"ОСОБЫЙ КВЕСТ",chain:"ЦЕПОЧКА КВЕСТОВ",trial:"ИСПЫТАНИЕ"};
 const questLimits={ordinary:3,special:2,chain:1,trial:1};
-function questStatus(id){return player.quests.find(q=>q.id===id)?.status||"available"}
+function questLockReason(quest){
+ if(quest.type==="special"&&player.stats[quest.stat]<3)return "Нужна характеристика «"+statNames[quest.stat]+"» не ниже 3.0";
+ if(quest.type==="trial")return "Испытание пока закрыто: условия открытия будут доступны после настройки системы испытаний.";
+ return "";
+}
+function questStatus(id){
+ const saved=player.quests.find(q=>q.id===id)?.status;
+ if(saved)return saved;
+ const quest=questCatalog.find(q=>q.id===id);
+ return quest&&questLockReason(quest)?"locked":"available";
+}
 let activeQuestModalId=null;
 function openQuestDetails(id){
  const quest=questCatalog.find(q=>q.id===id);if(!quest)return;
@@ -312,7 +322,8 @@ function openQuestDetails(id){
  document.getElementById("quest-modal-type").textContent=questTypeNames[quest.type];
  document.getElementById("quest-modal-title").textContent=quest.title;
  const content=document.getElementById("quest-modal-content");
- const stateNote=status==="active"?"Квест принят. Подробные условия и отслеживание прогресса будут подключены следующим этапом.":status==="completed"?"Этот квест уже завершён.":"Ознакомься с описанием перед принятием квеста.";
+ const lockReason=questLockReason(quest);
+  const stateNote=status==="locked"?lockReason:status==="active"?"Квест принят. Отслеживание условий будет подключено следующим этапом.":status==="completed"?"Этот квест уже завершён.":"Ознакомься с описанием перед принятием квеста.";
  content.innerHTML='<div class="task-detail-block"><span class="task-detail-label">ОПИСАНИЕ</span><p>'+escapeHTML(quest.description)+'</p></div>'+
   '<div class="task-detail-block"><span class="task-detail-label">СЛОЖНОСТЬ И РЕДКОСТЬ</span><p>'+escapeHTML(difficultyNames[quest.difficulty])+' · '+escapeHTML(quest.rarity)+'</p></div>'+
   '<div class="task-detail-block"><span class="task-detail-label">ХАРАКТЕРИСТИКИ</span><p>'+escapeHTML(statNames[quest.stat])+' — основная · '+escapeHTML(statNames[quest.secondary])+' — дополнительная</p></div>'+
@@ -349,13 +360,14 @@ function renderQuests(){
  const totalLimit=Object.values(questLimits).reduce((a,b)=>a+b,0);
  const capacity=document.getElementById("quest-capacity-count");
  if(capacity)capacity.textContent=active.length+" / "+totalLimit;
- const items=questCatalog.filter(q=>q.type===activeQuestType&&questStatus(q.id)===activeQuestStatus);
+ const items=questCatalog.filter(q=>q.type===activeQuestType&&(activeQuestStatus==="available"?["available","locked"].includes(questStatus(q.id)):questStatus(q.id)===activeQuestStatus));
  if(!items.length){list.innerHTML='<div class="quest-empty">'+(activeQuestStatus==="available"?"Пока нет доступных квестов этой категории.":"В этой категории пока нет квестов в выбранном разделе.")+'</div>';return}
  list.innerHTML=items.map(q=>{
   const status=questStatus(q.id),count=active.filter(a=>a.type===q.type).length;
   const disabled=status==="available"&&(count>=questLimits[q.type]||active.length>=totalLimit);
   const label=status==="active"?"Квест принят":status==="completed"?"Завершён":disabled?"Лимит активных квестов":"Принять квест";
-  return '<article class="quest-card"><div class="quest-card-top"><span class="quest-type-label">'+questTypeNames[q.type]+'</span><span class="quest-rarity">'+escapeHTML(q.rarity)+'</span></div><h3>'+escapeHTML(q.title)+'</h3><p>'+escapeHTML(q.description)+'</p><div class="quest-meta"><span>'+escapeHTML(difficultyNames[q.difficulty])+'</span><span>'+escapeHTML(statNames[q.stat])+' / '+escapeHTML(statNames[q.secondary])+'</span><span>'+escapeHTML(q.rewardLabel)+'</span></div><button class="quest-action" data-quest-details="'+escapeHTML(q.id)+'">'+(status==="active"?"Открыть активный квест":status==="completed"?"Посмотреть результат":"Подробнее о квесте")+'</button></article>';
+  const lock=questLockReason(q);
+   return '<article class="quest-card '+(status==="locked"?"is-locked":"")+'"><div class="quest-card-top"><span class="quest-type-label">'+questTypeNames[q.type]+'</span><span class="quest-rarity">'+escapeHTML(q.rarity)+'</span></div><h3>'+escapeHTML(q.title)+'</h3><p>'+escapeHTML(q.description)+'</p><div class="quest-meta"><span>'+escapeHTML(difficultyNames[q.difficulty])+'</span><span>'+escapeHTML(statNames[q.stat])+' / '+escapeHTML(statNames[q.secondary])+'</span><span>'+escapeHTML(q.rewardLabel)+'</span></div>'+(lock?'<p class="quest-lock-note">⌑ '+escapeHTML(lock)+'</p>':'')+'<button class="quest-action" data-quest-details="'+escapeHTML(q.id)+'">'+(status==="locked"?"Условия не выполнены":status==="active"?"Открыть активный квест":status==="completed"?"Посмотреть результат":"Подробнее о квесте")+'</button></article>';
  }).join("");
  list.querySelectorAll("[data-quest-details]").forEach(button=>button.addEventListener("click",()=>openQuestDetails(button.dataset.questDetails)));
 }
