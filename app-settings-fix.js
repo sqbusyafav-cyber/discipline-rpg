@@ -104,8 +104,8 @@ function chooseRotatingTasks(dateKey,count,excludedIds){
    const rank=difficultyRank(task.difficulty);
    let score=0;
    score+=(maxStat-stats[task.stat])*.55;
-   if(focus!=="balanced"&&task.stat===focus)score+=2.6;
-   score-=categoryCounts[task.stat]*1.8;
+   if(focus!=="balanced"&&task.stat===focus)score+=4.0;
+   score-=categoryCounts[task.stat]*(task.stat===focus?1.15:1.8);
    score-=Math.abs(rank-idealRank)*1.15;
    if(recent.has(task.id))score-=3.2;
    score+=((stableHash(task.id+"-"+seed)%1000)/100000);
