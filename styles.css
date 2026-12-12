@@ -84,3 +84,22 @@ body.modal-open{overflow:hidden}
 .task-filter select:focus{outline:2px solid #8B3DDB;outline-offset:2px}
 .task-empty{padding:18px 12px;text-align:center;border:1px dashed var(--line);color:var(--muted);font-size:10px;line-height:1.5}
 @media(max-width:360px){.task-filters{grid-template-columns:1fr}.task-filter select{padding:9px}}
+
+/* Quest board foundation */
+.quest-status-tabs{display:flex;gap:5px;margin:0 0 12px;padding:4px;background:#100d16;border:1px solid var(--line)}
+.quest-status{flex:1;padding:9px 3px;border:0;background:transparent;color:var(--muted);font-size:9px}
+.quest-status.is-selected{background:#39264e;color:#fff;box-shadow:inset 0 -2px var(--purple-light)}
+.quest-capacity{display:flex;justify-content:space-between;align-items:center;padding:11px 13px;margin-bottom:12px;font-size:10px;color:var(--muted)}
+.quest-capacity b{color:var(--purple-light);font-size:12px}
+.quest-list{display:flex;flex-direction:column;gap:10px}
+.quest-card{padding:14px;background:linear-gradient(145deg,#191421,#110f17);border:1px solid var(--line)}
+.quest-card-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.quest-type-label{font-size:8px;letter-spacing:1px;color:var(--purple-light)}
+.quest-rarity{font-size:8px;padding:4px 6px;border:1px solid #554064;color:#c9b5df}
+.quest-card h3{font-size:13px;margin:10px 0 6px}
+.quest-card p{font-size:10px;line-height:1.55;color:var(--muted);margin:0}
+.quest-meta{display:flex;flex-wrap:wrap;gap:6px;margin:11px 0}
+.quest-meta span{font-size:8px;padding:5px 7px;background:#281a36;border:1px solid #49315f;color:#e5ccff}
+.quest-action{width:100%;padding:10px;border:1px solid var(--purple);background:#39224f;color:#fff;font-size:10px}
+.quest-action:disabled{opacity:.55}
+.quest-empty{padding:20px 12px;text-align:center;border:1px dashed var(--line);font-size:10px;line-height:1.6;color:var(--muted)}
