@@ -141,3 +141,10 @@ body.modal-open{overflow:hidden}
 .history-event b{font-size:12px;overflow-wrap:anywhere}
 .history-event small{font-size:10px;color:var(--muted)}
 .history-event>strong{font-size:12px;color:#c084fc;white-space:nowrap}
+
+.history-breakdown-row{display:grid;gap:7px;padding:9px 0;border-bottom:1px solid var(--line)}
+.history-breakdown-row:last-child{border-bottom:0}
+.history-breakdown-row>div:first-child{display:flex;justify-content:space-between;gap:10px;font-size:12px}
+.history-breakdown-row>div:first-child b{color:#c084fc;font-variant-numeric:tabular-nums}
+.history-breakdown-track{height:7px;background:#ffffff0b;border:1px solid #ffffff0b;overflow:hidden}
+.history-breakdown-track i{display:block;height:100%;background:linear-gradient(90deg,#7134ad,#c084fc);box-shadow:0 0 10px #8b3ddb55}
