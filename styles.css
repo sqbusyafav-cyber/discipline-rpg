@@ -42,3 +42,8 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,a:focus-vi
 .habit-option-check{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:20px;color:#C084FC}
 .habit-option.is-selected{border-color:#8B3DDB;background:#241936;box-shadow:0 0 14px rgba(139,61,219,.18)}
 .habit-option:disabled{opacity:.55}
+
+.focus-picker{padding:12px 0 16px;border-bottom:1px solid rgba(192,132,252,.2);margin-bottom:4px}
+.focus-picker label{display:block;color:#C084FC;font-size:11px;font-weight:700;margin-bottom:8px}
+.focus-select{width:100%;padding:12px;border:1px solid #554064;background:#15121D;color:#E7E1EF;border-radius:8px;font:inherit;font-size:12px}
+.focus-select:focus{outline:2px solid #8B3DDB;outline-offset:2px}
