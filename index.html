@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#09090D"><meta name="description" content="DISCIPLINE RPG — твой путь к силе и дисциплине.">
-<title>DISCIPLINE RPG</title><link rel="stylesheet" href="./styles.css?v=9">
+<title>DISCIPLINE RPG</title><link rel="stylesheet" href="./styles.css?v=10">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -28,7 +28,10 @@
 <article class="task-card"><div class="task-card-top"><span class="task-kind">ДИСЦИПЛИНА</span><span class="task-difficulty">Лёгкое</span></div><h3>Час без отвлечений</h3><p>Удели важному делу время без переключения на постороннее.</p><div class="task-rewards"><span>+5 XP</span><span>+1 SP</span><span>Дисциплина / Энергия</span></div></article>
 <article class="task-card"><div class="task-card-top"><span class="task-kind">ЭНЕРГИЯ</span><span class="task-difficulty">Лёгкое</span></div><h3>Заряд энергии</h3><p>Выйди на прогулку или выбери лёгкую активность для восстановления.</p><div class="task-rewards"><span>+5 XP</span><span>+1 SP</span><span>Энергия / Сила</span></div></article>
 </div><p class="task-footnote">Награды начисляются один раз за каждое задание. Выполненные задания сохраняются на этом устройстве.</p></section>
-<section class="screen" id="screen-quests" data-screen="quests"><div class="screen-heading"><div><p class="eyebrow">ИСПЫТАНИЯ И ПРИКЛЮЧЕНИЯ</p><h1>Квесты</h1></div></div><div class="quest-types"><button class="quest-type is-selected">Обычные</button><button class="quest-type">Особые</button><button class="quest-type">Цепочки</button><button class="quest-type">Испытания</button></div><div class="empty-panel tall"><span class="empty-glyph">⚔</span><b>Новые квесты скоро появятся</b><p>Квесты будут подбираться по уровню, характеристикам и твоему прогрессу.</p></div></section>
+<section class="screen" id="screen-quests" data-screen="quests"><div class="screen-heading"><div><p class="eyebrow">ИСПЫТАНИЯ И ПРИКЛЮЧЕНИЯ</p><h1>Квесты</h1></div></div><div class="quest-types"><button class="quest-type is-selected" data-quest-type="ordinary">Обычные</button><button class="quest-type" data-quest-type="special">Особые</button><button class="quest-type" data-quest-type="chain">Цепочки</button><button class="quest-type" data-quest-type="trial">Испытания</button></div>
+<div class="quest-status-tabs"><button class="quest-status is-selected" data-quest-status="available">Доступные</button><button class="quest-status" data-quest-status="active">Активные</button><button class="quest-status" data-quest-status="completed">Завершённые</button></div>
+<div class="quest-capacity panel"><span>Активные квесты</span><b id="quest-capacity-count">0 / 7</b></div>
+<div class="quest-list" id="quest-list" aria-live="polite"></div></section>
 <section class="screen" id="screen-character" data-screen="character"><div class="screen-heading"><div><p class="eyebrow">ТВОЙ ГЕРОЙ</p><h1>Персонаж</h1></div></div><article class="character-stage panel"><div class="character-placeholder">⚔</div><p class="eyebrow">ПУТНИК БЕЗДНЫ</p><h2>Уровень 1</h2><p class="muted">Внешность будет меняться вместе с уровнем и экипировкой.</p></article><div class="section-title"><h2>Экипировка</h2><span class="section-note">Визуально изменяемая</span></div><div class="equipment-grid"><div class="equipment-slot"><span>♜</span><b>Шлем</b><small>Пусто</small></div><div class="equipment-slot"><span>⬡</span><b>Броня</b><small>Пусто</small></div><div class="equipment-slot"><span>⚔</span><b>Оружие</b><small>Пусто</small></div><div class="equipment-slot"><span>◇</span><b>Аксессуар</b><small>Пусто</small></div></div><div class="section-title"><h2>Характеристики</h2></div><div class="character-stats"><div><span>Сила</span><b>1.0</b></div><div><span>Интеллект</span><b>1.0</b></div><div><span>Дисциплина</span><b>1.0</b></div><div><span>Энергия</span><b>1.0</b></div></div></section>
 <section class="screen" id="screen-more" data-screen="more"><div class="screen-heading"><div><p class="eyebrow">ВСЁ ДЛЯ ТВОЕГО ПУТИ</p><h1>Ещё</h1></div></div><div class="menu-list"><button class="menu-item" data-subpage="inventory"><span>▣</span><b>Инвентарь</b><small>Экипировка и предметы</small><i>›</i></button><button class="menu-item" data-subpage="shop"><span>♢</span><b>Магазин</b><small>Предметы и улучшения</small><i>›</i></button><button class="menu-item" data-subpage="achievements"><span>✧</span><b>Достижения</b><small>Твои победы и этапы</small><i>›</i></button><button class="menu-item" data-subpage="statistics"><span>▥</span><b>Статистика</b><small>История развития</small><i>›</i></button><button class="menu-item" data-subpage="profile"><span>♙</span><b>Профиль</b><small>Персональные данные</small><i>›</i></button><button class="menu-item" data-subpage="settings"><span>⚙</span><b>Настройки</b><small>Параметры приложения</small><i>›</i></button></div><div class="subpage-view" id="subpage-view" hidden><button class="back-button" id="subpage-back">‹ Назад</button><h2 id="subpage-title"></h2>
 <div id="settings-tools" class="settings-tools" hidden>
@@ -72,5 +75,5 @@
     </div>
   </section>
 </div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div><script src="./app-settings-fix.js?v=7" defer></script>
+<div class="toast" id="toast" role="status" aria-live="polite"></div><script src="./app-settings-fix.js?v=8" defer></script>
 </body></html>
