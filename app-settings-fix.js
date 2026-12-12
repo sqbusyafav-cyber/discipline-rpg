@@ -317,7 +317,7 @@ function openQuestDetails(id){
  const quest=questCatalog.find(q=>q.id===id);if(!quest)return;
  activeQuestModalId=id;
  const record=player.quests.find(q=>q.id===id);
- const status=record?.status||"available";
+ const status=questStatus(id);
  const modal=document.getElementById("quest-modal");
  document.getElementById("quest-modal-type").textContent=questTypeNames[quest.type];
  document.getElementById("quest-modal-title").textContent=quest.title;
