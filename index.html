@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#09090D"><meta name="description" content="DISCIPLINE RPG — твой путь к силе и дисциплине.">
-<title>DISCIPLINE RPG</title><link rel="stylesheet" href="./styles.css?v=8">
+<title>DISCIPLINE RPG</title><link rel="stylesheet" href="./styles.css?v=9">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -18,7 +18,10 @@
 <div class="section-title"><h2>Ежедневные задания</h2><span class="section-note" id="home-task-progress">0 / 5</span></div><button class="feature-row" data-go="tasks"><span class="feature-icon">▤</span><span><b>Пять испытаний ждут тебя</b><small>2 постоянные привычки · 3 меняющихся задания</small></span><span class="row-arrow">›</span></button>
 <div class="section-title"><h2>Активные квесты</h2><button class="text-button" data-go="quests">Все квесты ›</button></div><div class="empty-panel"><span class="empty-glyph">✧</span><b>Твой путь ещё не начался</b><p>Здесь появятся активные квесты и испытания.</p></div>
 </section>
-<section class="screen" id="screen-tasks" data-screen="tasks"><div class="screen-heading"><div><p class="eyebrow">ТВОЯ ЕЖЕДНЕВНАЯ СИСТЕМА</p><h1>Задания</h1></div></div><div class="segmented"><button class="segment is-selected" data-task-period="daily">Ежедневные</button><button class="segment" data-task-period="weekly">Недельные</button><button class="segment" data-task-period="monthly">Месячные</button></div><div class="progress-summary panel"><div><span class="eyebrow">ПРОГРЕСС</span><strong id="task-progress">0 / 5</strong></div><span class="progress-emblem">◆</span></div><div class="task-list" id="task-list" aria-live="polite">
+<section class="screen" id="screen-tasks" data-screen="tasks"><div class="screen-heading"><div><p class="eyebrow">ТВОЯ ЕЖЕДНЕВНАЯ СИСТЕМА</p><h1>Задания</h1></div></div><div class="segmented"><button class="segment is-selected" data-task-period="daily">Ежедневные</button><button class="segment" data-task-period="weekly">Недельные</button><button class="segment" data-task-period="monthly">Месячные</button></div><div class="task-filters" aria-label="Фильтры заданий">
+<label class="task-filter"><span>Характеристика</span><select id="task-filter-stat"><option value="all">Все характеристики</option><option value="strength">Сила</option><option value="intelligence">Интеллект</option><option value="discipline">Дисциплина</option><option value="energy">Энергия</option></select></label>
+<label class="task-filter"><span>Сложность</span><select id="task-filter-difficulty"><option value="all">Любая сложность</option><option value="easy">Лёгкое</option><option value="medium">Среднее</option><option value="hard">Сложное</option><option value="veryhard">Очень сложное</option><option value="challenge">Испытание</option></select></label>
+</div><div class="progress-summary panel"><div><span class="eyebrow">ПРОГРЕСС</span><strong id="task-progress">0 / 5</strong></div><span class="progress-emblem">◆</span></div><div class="task-list" id="task-list" aria-live="polite">
 <article class="task-card"><div class="task-card-top"><span class="task-kind">СИЛА</span><span class="task-difficulty">Лёгкое</span></div><h3>Разбуди силу</h3><p>Выполни короткую физическую тренировку по своему уровню.</p><div class="task-rewards"><span>+5 XP</span><span>+1 SP</span><span>Сила / Дисциплина</span></div></article>
 <article class="task-card"><div class="task-card-top"><span class="task-kind">ИНТЕЛЛЕКТ</span><span class="task-difficulty">Среднее</span></div><h3>Пища для разума</h3><p>Прочитай несколько страниц книги или изучи новую тему.</p><div class="task-rewards"><span>+15 XP</span><span>+2 SP</span><span>Интеллект / Дисциплина</span></div></article>
 <article class="task-card"><div class="task-card-top"><span class="task-kind">ДИСЦИПЛИНА</span><span class="task-difficulty">Среднее</span></div><h3>Первый шаг</h3><p>Выбери одну отложенную задачу и доведи её до результата.</p><div class="task-rewards"><span>+15 XP</span><span>+2 SP</span><span>Дисциплина / Интеллект</span></div></article>
@@ -69,5 +72,5 @@
     </div>
   </section>
 </div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div><script src="./app-settings-fix.js?v=6" defer></script>
+<div class="toast" id="toast" role="status" aria-live="polite"></div><script src="./app-settings-fix.js?v=7" defer></script>
 </body></html>
