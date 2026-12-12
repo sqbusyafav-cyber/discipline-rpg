@@ -75,3 +75,12 @@ body.modal-open{overflow:hidden}
 .task-detail-result .task-detail-rewards{justify-content:center}
 @media(min-width:520px){.task-modal{align-items:center}.task-modal-panel{max-height:80vh}}
 @media(prefers-reduced-motion:reduce){.task-modal-panel{animation:none}}
+
+/* Planned task filters */
+.task-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:-3px 0 13px}
+.task-filter{display:flex;flex-direction:column;gap:6px;min-width:0}
+.task-filter span{font-size:9px;color:var(--muted)}
+.task-filter select{width:100%;min-width:0;padding:10px 8px;border:1px solid #554064;background:#15121D;color:#E7E1EF;border-radius:6px;font:inherit;font-size:10px}
+.task-filter select:focus{outline:2px solid #8B3DDB;outline-offset:2px}
+.task-empty{padding:18px 12px;text-align:center;border:1px dashed var(--line);color:var(--muted);font-size:10px;line-height:1.5}
+@media(max-width:360px){.task-filters{grid-template-columns:1fr}.task-filter select{padding:9px}}
