@@ -3,7 +3,7 @@
 const tg=window.Telegram?.WebApp;
 if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#09090D");tg.setBackgroundColor("#09090D")}catch(_){}}
 const KEY="discipline-rpg-player-v2";
-const initial={schemaVersion:2,profile:{displayName:"Путник Бездны",title:"Новичок"},progression:{level:1,totalXp:0,currentLevelXp:0},stats:{strength:1,intelligence:1,discipline:1,energy:1},statPointsEarned:{strength:0,intelligence:0,discipline:0,energy:0},currency:{coins:0},tasks:{dailyDate:"",weeklyKey:"",monthlyKey:"",daily:[],weekly:[],monthly:[]},quests:[],settings:{reducedMotion:false,permanentHabits:[],focus:"balanced",recentDailyTaskIds:[]}};
+const initial={schemaVersion:2,profile:{displayName:"Путник Бездны",title:"Новичок"},progression:{level:1,totalXp:0,currentLevelXp:0,reserveStatPoints:0},stats:{strength:1,intelligence:1,discipline:1,energy:1},statPointsEarned:{strength:0,intelligence:0,discipline:0,energy:0},currency:{coins:0},tasks:{dailyDate:"",weeklyKey:"",monthlyKey:"",daily:[],weekly:[],monthly:[]},quests:[],settings:{reducedMotion:false,permanentHabits:[],focus:"balanced",recentDailyTaskIds:[]}};
 const taskPool={
 daily:[
 {id:"d-strength-1",title:"Разбуди силу",description:"Выполни короткую физическую тренировку по своему уровню.",stat:"strength",secondary:"discipline",difficulty:"easy",kind:"СИЛА"},
@@ -189,6 +189,23 @@ function ensureDaily(){
 }
 function localDateKeyFrom(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
 function requiredXp(level){return Math.round(150+(level-1)*(15000-150)/98)}
+function distributeLevelUpPoints(points,earned){
+ const keys=Object.keys(player.stats);
+ const total=keys.reduce((sum,key)=>sum+(earned[key]||0),0);
+ if(total<=0)return null;
+ const units=Math.round(points*10);
+ const shares=keys.map((key,index)=>{
+  const exact=units*(earned[key]||0)/total;
+  const base=Math.floor(exact);
+  return {key,index,units:base,remainder:exact-base};
+ });
+ let left=units-shares.reduce((sum,item)=>sum+item.units,0);
+ shares.slice().sort((a,b)=>b.remainder-a.remainder||a.index-b.index).slice(0,left).forEach(item=>{
+  const target=shares.find(x=>x.key===item.key);
+  target.units++;
+ });
+ return Object.fromEntries(shares.map(item=>[item.key,item.units/10]));
+}
 function awardTask(task){
  const xp=xpBase[task.difficulty],sp=spBase[task.difficulty];
  player.progression.totalXp+=xp;
@@ -202,13 +219,14 @@ function awardTask(task){
  while(player.progression.level<100&&player.progression.currentLevelXp>=requiredXp(player.progression.level)){
   player.progression.currentLevelXp-=requiredXp(player.progression.level);
   player.progression.level++;
-  const total=Object.values(player.statPointsEarned).reduce((a,b)=>a+b,0);
-  if(total>0){
-   for(const k of Object.keys(player.stats)){
-    const bonus=Math.round((2*player.statPointsEarned[k]/total)*10)/10;
-    player.stats[k]=Math.round((player.stats[k]+bonus)*10)/10;
-    player.statPointsEarned[k]=0;
+  player.progression.reserveStatPoints=Math.round(((player.progression.reserveStatPoints||0)+2)*10)/10;
+  const allocation=distributeLevelUpPoints(player.progression.reserveStatPoints,player.statPointsEarned);
+  if(allocation){
+   for(const key of Object.keys(player.stats)){
+    player.stats[key]=Math.round((player.stats[key]+allocation[key])*10)/10;
+    player.statPointsEarned[key]=0;
    }
+   player.progression.reserveStatPoints=0;
   }
   levels++;
  }
