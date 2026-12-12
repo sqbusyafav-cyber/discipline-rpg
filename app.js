@@ -49,7 +49,14 @@ document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=
 document.querySelectorAll("[data-task-period]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-task-period]").forEach(x=>x.classList.toggle("is-selected",x===b));renderTasks(b.dataset.taskPeriod)}));
 document.querySelectorAll(".quest-type").forEach(b=>b.addEventListener("click",()=>document.querySelectorAll(".quest-type").forEach(x=>x.classList.toggle("is-selected",x===b))));
 const sub=document.getElementById("subpage-view");
-document.querySelectorAll("[data-subpage]").forEach(b=>b.addEventListener("click",()=>{document.getElementById("subpage-title").textContent=titles[b.dataset.subpage]||"Раздел";sub.hidden=false;sub.scrollIntoView({behavior:"smooth",block:"start"})}));
+document.querySelectorAll("[data-subpage]").forEach(b=>b.addEventListener("click",()=>{
+ document.getElementById("subpage-title").textContent=titles[b.dataset.subpage]||"Раздел";
+ const settingsTools=document.getElementById("settings-tools");
+ const genericEmpty=document.getElementById("generic-subpage-empty");
+ if(settingsTools)settingsTools.hidden=b.dataset.subpage!=="settings";
+ if(genericEmpty)genericEmpty.hidden=b.dataset.subpage==="settings";
+ sub.hidden=false;sub.scrollIntoView({behavior:"smooth",block:"start"})
+}));
 document.getElementById("subpage-back").addEventListener("click",()=>sub.hidden=true);
 function toast(message){const el=document.getElementById("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),1800)}
 function localDateKey(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
@@ -127,6 +134,37 @@ function renderPlayer(){
  const homeProgress=document.getElementById("home-task-progress");
  if(homeProgress)homeProgress.textContent=player.tasks.daily.filter(t=>t.completed).length+" / 5";
 }
+function exportBackup(){
+ const backup={format:"discipline-rpg-backup",version:1,createdAt:new Date().toISOString(),player:clone(player)};
+ const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");a.href=url;a.download="discipline-rpg-backup-"+localDateKey()+".json";
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ toast("Резервная копия подготовлена");
+}
+function importBackup(file){
+ if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const backup=JSON.parse(String(reader.result||""));
+   const p=backup?.player;
+   if(backup?.format!=="discipline-rpg-backup"||backup?.version!==1||!p||p.schemaVersion!==2||
+      !p.progression||!p.stats||!p.tasks||!p.currency)throw new Error("Файл не распознан");
+   if(!Number.isFinite(p.progression.level)||p.progression.level<1||p.progression.level>100||
+      !Number.isFinite(p.progression.totalXp)||!Number.isFinite(p.progression.currentLevelXp)||
+      !["strength","intelligence","discipline","energy"].every(k=>Number.isFinite(p.stats[k])))throw new Error("Некорректные данные");
+   if(!confirm("Заменить текущий прогресс данными из резервной копии? Текущий прогресс будет перезаписан."))return;
+   localStorage.setItem(KEY,JSON.stringify(p));
+   location.reload();
+  }catch(e){toast(e.message==="Файл не распознан"||e.message==="Некорректные данные"?e.message:"Не удалось прочитать резервную копию")}
+ };
+ reader.onerror=()=>toast("Не удалось открыть файл");
+ reader.readAsText(file);
+}
+document.getElementById("backup-export")?.addEventListener("click",exportBackup);
+document.getElementById("backup-import-trigger")?.addEventListener("click",()=>document.getElementById("backup-import-file").click());
+document.getElementById("backup-import-file")?.addEventListener("change",e=>{importBackup(e.target.files?.[0]);e.target.value=""});
 ensureDaily();
 renderTasks();
 renderPlayer();
