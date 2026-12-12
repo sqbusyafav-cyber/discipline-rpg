@@ -3,7 +3,7 @@
 const tg=window.Telegram?.WebApp;
 if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#09090D");tg.setBackgroundColor("#09090D")}catch(_){}}
 const KEY="discipline-rpg-player-v2";
-const initial={schemaVersion:2,profile:{displayName:"Путник Бездны",title:"Новичок"},progression:{level:1,totalXp:0,currentLevelXp:0},stats:{strength:1,intelligence:1,discipline:1,energy:1},statPointsEarned:{strength:0,intelligence:0,discipline:0,energy:0},currency:{coins:0},tasks:{dailyDate:"",weeklyKey:"",monthlyKey:"",daily:[],weekly:[],monthly:[]},settings:{reducedMotion:false}};
+const initial={schemaVersion:2,profile:{displayName:"Путник Бездны",title:"Новичок"},progression:{level:1,totalXp:0,currentLevelXp:0},stats:{strength:1,intelligence:1,discipline:1,energy:1},statPointsEarned:{strength:0,intelligence:0,discipline:0,energy:0},currency:{coins:0},tasks:{dailyDate:"",weeklyKey:"",monthlyKey:"",daily:[],weekly:[],monthly:[]},settings:{reducedMotion:false,permanentHabits:[],focus:"balanced",recentDailyTaskIds:[]}};
 const taskPool={
 daily:[
 {id:"d-strength-1",title:"Разбуди силу",description:"Выполни короткую физическую тренировку по своему уровню.",stat:"strength",secondary:"discipline",difficulty:"easy",kind:"СИЛА"},
@@ -22,6 +22,24 @@ monthly:[
 {id:"m-intelligence-1",title:"Месяц развития",description:"Освой новую тему или навык и зафиксируй результат.",stat:"intelligence",secondary:"discipline",difficulty:"veryhard",kind:"ИНТЕЛЛЕКТ"}
 ]};
 const habitCatalog=[{"id":"habit-walk","title":"Ежедневная прогулка","description":"Прогуляйся в комфортном темпе.","stat":"energy","secondary":"strength","difficulty":"easy","kind":"ЭНЕРГИЯ"},{"id":"habit-mobility","title":"Разминка и подвижность","description":"Сделай короткую разминку или упражнения на подвижность.","stat":"energy","secondary":"strength","difficulty":"easy","kind":"ЭНЕРГИЯ"},{"id":"habit-water","title":"Осознанное восстановление","description":"Устрой короткую паузу и восстановись без телефона.","stat":"energy","secondary":"discipline","difficulty":"easy","kind":"ЭНЕРГИЯ"},{"id":"habit-reading","title":"Чтение каждый день","description":"Прочитай несколько страниц книги.","stat":"intelligence","secondary":"discipline","difficulty":"easy","kind":"ИНТЕЛЛЕКТ"},{"id":"habit-learning","title":"Изучение нового","description":"Удели время изучению языка, темы или навыка.","stat":"intelligence","secondary":"discipline","difficulty":"medium","kind":"ИНТЕЛЛЕКТ"},{"id":"habit-notes","title":"Запиши полезную мысль","description":"Зафиксируй одну новую идею или вывод.","stat":"intelligence","secondary":"discipline","difficulty":"easy","kind":"ИНТЕЛЛЕКТ"},{"id":"habit-plan","title":"План на день","description":"Определи одну главную задачу и первый шаг к ней.","stat":"discipline","secondary":"intelligence","difficulty":"easy","kind":"ДИСЦИПЛИНА"},{"id":"habit-focus","title":"Фокус без отвлечений","description":"Поработай над важным делом без переключений.","stat":"discipline","secondary":"energy","difficulty":"medium","kind":"ДИСЦИПЛИНА"},{"id":"habit-tidy","title":"Порядок вокруг","description":"Наведи порядок в одной небольшой зоне.","stat":"discipline","secondary":"energy","difficulty":"easy","kind":"ДИСЦИПЛИНА"},{"id":"habit-workout","title":"Физическая активность","description":"Выполни короткую тренировку по своему уровню.","stat":"strength","secondary":"discipline","difficulty":"medium","kind":"СИЛА"},{"id":"habit-pushups","title":"Упражнения с собственным весом","description":"Сделай подходы простых упражнений по своим возможностям.","stat":"strength","secondary":"energy","difficulty":"easy","kind":"СИЛА"},{"id":"habit-stretch","title":"Лёгкая активность","description":"Добавь немного движения в течение дня.","stat":"strength","secondary":"energy","difficulty":"easy","kind":"СИЛА"}];
+const rotatingTaskPool=[
+{id:"r-strength-workout",title:"Тренировка по плану",description:"Выполни короткую силовую тренировку, подходящую твоему уровню.",stat:"strength",secondary:"discipline",difficulty:"medium",kind:"СИЛА"},
+{id:"r-strength-bodyweight",title:"Сила собственного тела",description:"Сделай несколько подходов упражнений с собственным весом.",stat:"strength",secondary:"energy",difficulty:"easy",kind:"СИЛА"},
+{id:"r-strength-cardio",title:"Проверка выносливости",description:"Добавь кардио-нагрузку в комфортном для себя темпе.",stat:"strength",secondary:"energy",difficulty:"hard",kind:"СИЛА"},
+{id:"r-strength-progress",title:"Шаг к силовой цели",description:"Поработай над одним упражнением и зафиксируй личный прогресс.",stat:"strength",secondary:"discipline",difficulty:"medium",kind:"СИЛА"},
+{id:"r-intelligence-reading",title:"Несколько страниц вперёд",description:"Прочитай выбранный материал и выдели одну важную мысль.",stat:"intelligence",secondary:"discipline",difficulty:"easy",kind:"ИНТЕЛЛЕКТ"},
+{id:"r-intelligence-learning",title:"Новый навык",description:"Изучи небольшой новый фрагмент темы или практического навыка.",stat:"intelligence",secondary:"discipline",difficulty:"medium",kind:"ИНТЕЛЛЕКТ"},
+{id:"r-intelligence-language",title:"Языковая практика",description:"Потренируй иностранный язык: слова, аудирование или разговор.",stat:"intelligence",secondary:"discipline",difficulty:"medium",kind:"ИНТЕЛЛЕКТ"},
+{id:"r-intelligence-deep",title:"Глубокое изучение",description:"Разберись в сложной теме и запиши краткий конспект.",stat:"intelligence",secondary:"discipline",difficulty:"hard",kind:"ИНТЕЛЛЕКТ"},
+{id:"r-discipline-plan",title:"Главный приоритет",description:"Определи самое важное дело и выполни первый конкретный шаг.",stat:"discipline",secondary:"intelligence",difficulty:"easy",kind:"ДИСЦИПЛИНА"},
+{id:"r-discipline-focus",title:"Работа без переключений",description:"Проведи один сфокусированный рабочий отрезок без отвлечений.",stat:"discipline",secondary:"energy",difficulty:"medium",kind:"ДИСЦИПЛИНА"},
+{id:"r-discipline-finish",title:"Закрой отложенное дело",description:"Выбери одно небольшое отложенное дело и доведи его до конца.",stat:"discipline",secondary:"intelligence",difficulty:"medium",kind:"ДИСЦИПЛИНА"},
+{id:"r-discipline-order",title:"Наведи порядок",description:"Упорядочь рабочее пространство или список ближайших задач.",stat:"discipline",secondary:"energy",difficulty:"easy",kind:"ДИСЦИПЛИНА"},
+{id:"r-energy-walk",title:"Прогулка для перезагрузки",description:"Выйди на прогулку и дай себе немного движения и свежего воздуха.",stat:"energy",secondary:"strength",difficulty:"easy",kind:"ЭНЕРГИЯ"},
+{id:"r-energy-mobility",title:"Подвижность тела",description:"Сделай спокойную разминку или упражнения на подвижность.",stat:"energy",secondary:"strength",difficulty:"easy",kind:"ЭНЕРГИЯ"},
+{id:"r-energy-sleep",title:"Подготовься к восстановлению",description:"Заранее убери один фактор, который мешает полноценному отдыху.",stat:"energy",secondary:"discipline",difficulty:"medium",kind:"ЭНЕРГИЯ"},
+{id:"r-energy-outdoor",title:"Активное восстановление",description:"Выбери лёгкую активность, после которой почувствуешь себя бодрее.",stat:"energy",secondary:"strength",difficulty:"medium",kind:"ЭНЕРГИЯ"}
+];
 const xpBase={easy:5,medium:15,hard:25,veryhard:40,challenge:70};
 const spBase={easy:1,medium:2,hard:3,veryhard:5,challenge:8};
 const difficultyNames={easy:"Лёгкое",medium:"Среднее",hard:"Сложное",veryhard:"Очень сложное",challenge:"Испытание"};
@@ -39,6 +57,8 @@ function load(){
   p.tasks={...initial.tasks,...v.tasks};
   p.settings={...initial.settings,...(v.settings||{})};
   p.settings.permanentHabits=Array.isArray(p.settings.permanentHabits)?p.settings.permanentHabits:[];
+  p.settings.focus=["balanced","strength","intelligence","discipline","energy"].includes(p.settings.focus)?p.settings.focus:"balanced";
+  p.settings.recentDailyTaskIds=Array.isArray(p.settings.recentDailyTaskIds)?p.settings.recentDailyTaskIds:[];
   return p;
  }catch(_){return clone(initial)}
 }
@@ -63,21 +83,55 @@ document.querySelectorAll("[data-subpage]").forEach(b=>b.addEventListener("click
 document.getElementById("subpage-back").addEventListener("click",()=>sub.hidden=true);
 function toast(message){const el=document.getElementById("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),1800)}
 function localDateKey(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
+function difficultyRank(value){return ({easy:1,medium:2,hard:3,veryhard:4,challenge:5})[value]||1}
+function maxDailyDifficulty(level){return level<5?1:level<15?2:level<40?3:level<70?3:4}
+function stableHash(value){let hash=0;for(let i=0;i<value.length;i++)hash=(hash*31+value.charCodeAt(i))>>>0;return hash}
+function chooseRotatingTasks(dateKey,count,excludedIds){
+ const level=player.progression.level;
+ const focus=player.settings.focus||"balanced";
+ const recent=new Set(player.settings.recentDailyTaskIds||[]);
+ const maxRank=maxDailyDifficulty(level);
+ const stats=player.stats;
+ const maxStat=Math.max(...Object.values(stats));
+ const idealRank=level<5?1:level<15?1.7:level<40?2.3:level<70?3:3.5;
+ const candidates=rotatingTaskPool.filter(t=>!excludedIds.has(t.id)&&difficultyRank(t.difficulty)<=maxRank);
+ const chosen=[];
+ const categoryCounts={strength:0,intelligence:0,discipline:0,energy:0};
+ const seed=stableHash(dateKey);
+ while(chosen.length<count&&candidates.length){
+  let bestIndex=0,bestScore=-Infinity;
+  candidates.forEach((task,index)=>{
+   const rank=difficultyRank(task.difficulty);
+   let score=0;
+   score+=(maxStat-stats[task.stat])*.55;
+   if(focus!=="balanced"&&task.stat===focus)score+=2.6;
+   score-=categoryCounts[task.stat]*1.8;
+   score-=Math.abs(rank-idealRank)*1.15;
+   if(recent.has(task.id))score-=3.2;
+   score+=((stableHash(task.id+"-"+seed)%1000)/100000);
+   if(score>bestScore){bestScore=score;bestIndex=index}
+  });
+  const task=candidates.splice(bestIndex,1)[0];
+  chosen.push({...task,completed:false,rotationKey:dateKey});
+  categoryCounts[task.stat]++;
+  excludedIds.add(task.id);
+ }
+ player.settings.recentDailyTaskIds=[...(player.settings.recentDailyTaskIds||[]),...chosen.map(t=>t.id)].slice(-14);
+ return chosen;
+}
 function buildDailyTasks(dateKey){
- const selected=player.settings.permanentHabits.map(id=>habitCatalog.find(h=>h.id===id)).filter(Boolean);
- if(selected.length!==2)return taskPool.daily.map(t=>({...t,completed:false}));
- const seed=Number(dateKey.replace(/-/g,""))||1;
- const pool=taskPool.daily.filter(t=>!selected.some(h=>h.stat===t.stat&&h.title===t.title));
- const start=seed%pool.length;
- const rotating=[0,1,2].map(i=>({...pool[(start+i)%pool.length],completed:false,rotationKey:dateKey}));
- return [...selected.map(h=>({...h,completed:false})),...rotating];
+ const selected=player.settings.permanentHabits.map(id=>habitCatalog.find(h=>h.id===id)).filter(Boolean).slice(0,2);
+ const fixed=selected.map(h=>({...h,completed:false,rotationKey:dateKey}));
+ const excluded=new Set(fixed.map(h=>h.id));
+ const rotating=chooseRotatingTasks(dateKey,5-fixed.length,excluded);
+ return [...fixed,...rotating];
 }
 function renderHabitPicker(){
  const root=document.getElementById("habit-options");
  if(!root)return;
  const chosen=player.settings.permanentHabits;
  root.querySelectorAll("[data-habit]").forEach(b=>{
-  const active=chosen.includes(b.dataset.habit)||selectedHabits.includes(b.dataset.habit);
+  const active=selectedHabits.includes(b.dataset.habit);
   b.classList.toggle("is-selected",active);
   const mark=b.querySelector(".habit-option-check");if(mark)mark.textContent=active?"✓":"＋";
  });
@@ -99,6 +153,15 @@ document.getElementById("habit-save")?.addEventListener("click",()=>{
  player.settings.permanentHabits=[...selectedHabits];save();renderHabitPicker();
  toast("Привычки сохранены · вступят в силу завтра");
 });
+const focusSelect=document.getElementById("focus-select");
+if(focusSelect){
+ focusSelect.value=player.settings.focus||"balanced";
+ focusSelect.addEventListener("change",()=>{
+  player.settings.focus=focusSelect.value;
+  save();
+  toast("Акцент сохранён · новые задания появятся завтра");
+ });
+}
 function ensureDaily(){
  const now=new Date(),today=localDateKey();
  const monday=new Date(now.getFullYear(),now.getMonth(),now.getDate());
