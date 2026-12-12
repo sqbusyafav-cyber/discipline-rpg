@@ -91,7 +91,9 @@ document.querySelectorAll("[data-subpage]").forEach(b=>b.addEventListener("click
  const settingsTools=document.getElementById("settings-tools");
  const genericEmpty=document.getElementById("generic-subpage-empty");
  if(settingsTools)settingsTools.hidden=b.dataset.subpage!=="settings";
- if(genericEmpty)genericEmpty.hidden=b.dataset.subpage==="settings";
+ if(genericEmpty)genericEmpty.hidden=b.dataset.subpage==="settings"||b.dataset.subpage==="statistics";
+ const statsContent=document.getElementById("statistics-content");if(statsContent)statsContent.hidden=b.dataset.subpage!=="statistics";
+ if(b.dataset.subpage==="statistics")renderStatistics();
  sub.hidden=false;sub.scrollIntoView({behavior:"smooth",block:"start"})
 }));
 document.getElementById("subpage-back").addEventListener("click",()=>sub.hidden=true);
@@ -388,6 +390,24 @@ function renderQuests(){
    return '<article class="quest-card '+(status==="locked"?"is-locked":"")+'"><div class="quest-card-top"><span class="quest-type-label">'+questTypeNames[q.type]+'</span><span class="quest-rarity">'+escapeHTML(q.rarity)+'</span></div><h3>'+escapeHTML(q.title)+'</h3><p>'+escapeHTML(q.description)+'</p><div class="quest-meta"><span>'+escapeHTML(difficultyNames[q.difficulty])+'</span><span>'+escapeHTML(statNames[q.stat])+' / '+escapeHTML(statNames[q.secondary])+'</span><span>'+escapeHTML(q.rewardLabel)+'</span></div>'+(lock?'<p class="quest-lock-note">⌑ '+escapeHTML(lock)+'</p>':'')+'<button class="quest-action" data-quest-details="'+escapeHTML(q.id)+'">'+(status==="locked"?"Условия не выполнены":status==="active"?"Открыть активный квест":status==="completed"?"Посмотреть результат":"Подробнее о квесте")+'</button></article>';
  }).join("");
  list.querySelectorAll("[data-quest-details]").forEach(button=>button.addEventListener("click",()=>openQuestDetails(button.dataset.questDetails)));
+}
+function renderStatistics(){
+ const root=document.getElementById("statistics-content");if(!root)return;
+ const periods=[player.tasks.daily,player.tasks.weekly,player.tasks.monthly];
+ const completed=periods.map(items=>items.filter(t=>t.completed).length);
+ const total=periods.map(items=>items.length);
+ const activeQuests=player.quests.filter(q=>q.status==="active").length;
+ const completedQuests=player.quests.filter(q=>q.status==="completed").length;
+ const statRows=[["Сила","strength"],["Интеллект","intelligence"],["Дисциплина","discipline"],["Энергия","energy"]];
+ root.innerHTML='<div class="stats-overview-grid">'+
+  '<article class="stats-overview-card"><span>Общий опыт</span><b>'+player.progression.totalXp.toLocaleString("ru-RU")+' XP</b></article>'+
+  '<article class="stats-overview-card"><span>Уровень</span><b>'+player.progression.level+' / 100</b></article>'+
+  '<article class="stats-overview-card"><span>Монеты</span><b>'+player.currency.coins.toLocaleString("ru-RU")+'</b></article>'+
+  '<article class="stats-overview-card"><span>Квесты</span><b>'+activeQuests+' активных · '+completedQuests+' завершено</b></article></div>'+
+  '<section class="stats-overview-section"><h3>Характеристики</h3>'+statRows.map(([name,key])=>'<div class="stats-overview-row"><span>'+name+'</span><b>'+player.stats[key].toFixed(1)+'</b></div>').join("")+'</section>'+
+  '<section class="stats-overview-section"><h3>Выполнение заданий в текущем периоде</h3>'+
+  [['Ежедневные',0],['Недельные',1],['Месячные',2]].map(([name,index])=>'<div class="stats-overview-row"><span>'+name+'</span><b>'+completed[index]+' / '+total[index]+'</b></div>').join("")+'</section>'+
+  '<p class="settings-hint">Показатели заданий относятся к текущему дню, неделе и месяцу. Исторические графики появятся после добавления журнала событий и накопительной статистики.</p>';
 }
 function renderPlayer(){
  const lvl=player.progression.level,need=requiredXp(lvl);
