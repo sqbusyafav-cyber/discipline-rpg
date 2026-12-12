@@ -243,6 +243,7 @@ function completeTask(id,period){
  if(!task||task.completed)return false;
  task.completed=true;
  const reward=awardTask(task,period);
+ updateQuestProgress({type:"task_completed",stat:task.stat,secondaryStat:task.secondary,period,difficulty:task.difficulty,taskId:task.id});
  task.reward={...reward,completedAt:new Date().toISOString()};
  save();
  renderTasks(period);renderPlayer();renderQuests();
@@ -351,7 +352,7 @@ function openQuestDetails(id){
   '<div class="task-detail-block"><span class="task-detail-label">СЛОЖНОСТЬ И РЕДКОСТЬ</span><p>'+escapeHTML(difficultyNames[quest.difficulty])+' · '+escapeHTML(quest.rarity)+'</p></div>'+
   '<div class="task-detail-block"><span class="task-detail-label">ХАРАКТЕРИСТИКИ</span><p>'+escapeHTML(statNames[quest.stat])+' — основная · '+escapeHTML(statNames[quest.secondary])+' — дополнительная</p></div>'+
   '<div class="task-detail-block"><span class="task-detail-label">УСЛОВИЯ ДОСТУПА</span><p>'+escapeHTML(quest.requirement)+'</p></div>'+
-  '<div class="task-detail-block"><span class="task-detail-label">КАТЕГОРИИ НАГРАД</span><p>'+escapeHTML(quest.rewardLabel)+'</p></div>'+
+  '<div class="task-detail-block"><span class="task-detail-label">КАТЕГОРИИ НАГРАД</span><p>'+escapeHTML(quest.rewardLabel)+'</p></div>'+(record&&status==="active"?renderQuestObjectiveProgress(quest,record):"")+
   '<p class="task-detail-note">'+escapeHTML(stateNote)+'</p>';
  const actions=document.getElementById("quest-modal-actions");
  const accept=document.getElementById("quest-modal-accept");
@@ -372,6 +373,48 @@ function openQuestDetails(id){
  finish.textContent="Подтвердить завершение квеста";
  finish.onclick=()=>finishQuest(activeQuestModalId);
  modal.hidden=false;document.body.classList.add("modal-open");
+}
+function questObjectiveProgress(quest,record){
+ const objectives=Array.isArray(quest.objectives)?quest.objectives:[];
+ return objectives.map((objective,index)=>{
+  const saved=record.objectiveProgress?.[index]||0;
+  const target=Math.max(1,Number(objective.target)||1);
+  return {objective,index,current:Math.min(target,Math.max(0,Number(saved)||0)),target,done:(Number(saved)||0)>=target};
+ });
+}
+function updateQuestProgress(event){
+ if(!event||event.type!=="task_completed")return;
+ let changed=false;
+ player.quests.filter(record=>record.status==="active").forEach(record=>{
+  const quest=questCatalog.find(item=>item.id===record.id);
+  if(!quest||!Array.isArray(quest.objectives)||!quest.objectives.length)return;
+  if(!record.objectiveProgress)record.objectiveProgress={};
+  quest.objectives.forEach((objective,index)=>{
+   if(record.objectiveProgress[index]>=objective.target)return;
+   let matches=false;
+   if(objective.kind==="task_count")matches=!objective.stat||objective.stat===event.stat;
+   if(objective.kind==="period_task_count")matches=(!objective.period||objective.period===event.period)&&(!objective.stat||objective.stat===event.stat);
+   if(objective.kind==="stat_threshold")matches=Number(player.stats[objective.stat]||0)>=Number(objective.target);
+   if(matches&&objective.kind!=="stat_threshold"){
+    record.objectiveProgress[index]=Math.min(Number(objective.target)||1,(Number(record.objectiveProgress[index])||0)+1);
+    changed=true;
+   }else if(matches&&objective.kind==="stat_threshold"){
+    record.objectiveProgress[index]=Number(objective.target)||1;
+    changed=true;
+   }
+  });
+  const progress=questObjectiveProgress(quest,record);
+  record.progress=progress.length?Math.round(progress.filter(item=>item.done).length/progress.length*100):0;
+ });
+ if(changed)save();
+}
+function renderQuestObjectiveProgress(quest,record){
+ const progress=questObjectiveProgress(quest,record);
+ if(!progress.length)return "";
+ return '<div class="task-detail-block"><span class="task-detail-label">ПРОГРЕСС ЦЕЛЕЙ</span>'+progress.map(item=>{
+  const label=item.objective.label||"Цель квеста";
+  return '<p>'+escapeHTML(label)+' · '+item.current+' / '+item.target+'</p><div class="history-breakdown-track"><i style="width:'+(item.current/item.target*100)+'%"></i></div>';
+ }).join("")+'</div>';
 }
 function finishQuest(id){
  const quest=questCatalog.find(q=>q.id===id);
