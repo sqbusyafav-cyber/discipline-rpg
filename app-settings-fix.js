@@ -404,6 +404,21 @@ function renderStatistics(){
  const statRows=[["Сила","strength"],["Интеллект","intelligence"],["Дисциплина","discipline"],["Энергия","energy"]];
  const history=Array.isArray(player.history)?player.history:[];
  const taskEvents=history.filter(event=>event.type==="task_completed");
+ const loggedXp=taskEvents.reduce((sum,event)=>sum+(Number(event.xp)||0),0);
+ const gainedSP={strength:0,intelligence:0,discipline:0,energy:0};
+ const difficultyCounts={easy:0,medium:0,hard:0,veryhard:0,challenge:0};
+ taskEvents.forEach(event=>{
+  const sp=Number(event.sp)||0;
+  if(gainedSP[event.primaryStat]!==undefined)gainedSP[event.primaryStat]+=sp*.8;
+  if(gainedSP[event.secondaryStat]!==undefined)gainedSP[event.secondaryStat]+=sp*.2;
+  if(difficultyCounts[event.difficulty]!==undefined)difficultyCounts[event.difficulty]++;
+ });
+ const totalSP=Object.values(gainedSP).reduce((sum,value)=>sum+value,0);
+ const statProgress=statRows.map(([name,key])=>{
+  const value=gainedSP[key],percent=totalSP?value/totalSP*100:0;
+  return '<div class="history-breakdown-row"><div><span>'+name+'</span><b>'+value.toFixed(1)+' SP</b></div><div class="history-breakdown-track"><i style="width:'+percent+'%"></i></div></div>';
+ }).join("");
+ const difficultyProgress=Object.entries(difficultyCounts).filter(([,count])=>count>0).map(([key,count])=>'<div class="stats-overview-row"><span>'+difficultyNames[key]+'</span><b>'+count+'</b></div>').join("")||'<p class="settings-hint">Пока нет выполненных заданий в журнале.</p>';
  const dayKey=date=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
  const days=[];
  for(let offset=6;offset>=0;offset--){
@@ -425,8 +440,11 @@ function renderStatistics(){
   '<article class="stats-overview-card"><span>Уровень</span><b>'+player.progression.level+' / 100</b></article>'+
   '<article class="stats-overview-card"><span>Монеты</span><b>'+player.currency.coins.toLocaleString("ru-RU")+'</b></article>'+
   '<article class="stats-overview-card"><span>Квесты</span><b>'+activeQuests+' активных · '+completedQuests+' завершено</b></article>'+
-  '<article class="stats-overview-card"><span>Заданий в истории</span><b>'+taskEvents.length+'</b></article></div>'+
+  '<article class="stats-overview-card"><span>Заданий в истории</span><b>'+taskEvents.length+'</b></article>'+
+  '<article class="stats-overview-card"><span>XP из журнала</span><b>'+loggedXp.toLocaleString("ru-RU")+' XP</b></article></div>'+
   '<section class="stats-overview-section"><h3>Характеристики</h3>'+statRows.map(([name,key])=>'<div class="stats-overview-row"><span>'+name+'</span><b>'+player.stats[key].toFixed(1)+'</b></div>').join("")+'</section>'+
+  '<section class="stats-overview-section"><h3>Распределение заработанных SP</h3>'+(totalSP?statProgress:'<p class="settings-hint">Данные появятся после выполнения заданий в этой версии.</p>')+'</section>'+
+  '<section class="stats-overview-section"><h3>Задания по сложности</h3>'+difficultyProgress+'</section>'+
   '<section class="stats-overview-section"><h3>Выполнение заданий в текущем периоде</h3>'+
   [['Ежедневные',0],['Недельные',1],['Месячные',2]].map(([name,index])=>'<div class="stats-overview-row"><span>'+name+'</span><b>'+completed[index]+' / '+total[index]+'</b></div>').join("")+'</section>'+
   '<section class="stats-overview-section"><h3>Опыт за последние 7 дней</h3><div class="history-chart">'+bars+'</div><p class="settings-hint">График учитывает завершённые задания с момента установки журнала истории.</p></section>'+
