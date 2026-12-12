@@ -199,7 +199,7 @@ function awardTask(task){
   levels++;
  }
  save();
- return {xp,sp,levels};
+ return {xp,sp,primarySP:primary,secondarySP:secondary,levels};
 }
 function completeTask(id,period){
  const task=player.tasks[period]?.find(t=>t.id===id);
@@ -235,7 +235,7 @@ function openTaskDetails(id,period){
  if(task.completed){
   const reward=task.reward;
   resultHTML='<div class="task-detail-result"><span class="task-result-mark">✦</span><b>Задание выполнено</b><p>'+(reward?"Награды уже начислены на твой профиль.":"Это задание уже отмечено выполненным.")+'</p>'+
-   (reward?'<div class="task-detail-rewards"><span>+'+reward.xp+' XP получено</span><span>+'+reward.primarySP.toFixed(1)+' SP · '+escapeHTML(statNames[task.stat])+'</span><span>+'+reward.secondarySP.toFixed(1)+' SP · '+escapeHTML(statNames[task.secondary])+'</span>'+(reward.levels?'<span>Новых уровней: '+reward.levels+'</span>':'')+'</div>':'')+'</div>';
+   (reward?'<div class="task-detail-rewards"><span>+'+reward.xp+' XP получено</span><span>+'+Number(reward.primarySP??0).toFixed(1)+' SP · '+escapeHTML(statNames[task.stat])+'</span><span>+'+Number(reward.secondarySP??0).toFixed(1)+' SP · '+escapeHTML(statNames[task.secondary])+'</span>'+(reward.levels?'<span>Новых уровней: '+reward.levels+'</span>':'')+'</div>':'')+'</div>';
  }else{
   resultHTML='<div class="task-detail-block"><span class="task-detail-label">ЧТО НУЖНО СДЕЛАТЬ</span><p>'+escapeHTML(task.description)+'</p></div>'+
    '<div class="task-detail-block"><span class="task-detail-label">СЛОЖНОСТЬ</span><p>'+escapeHTML(difficultyNames[task.difficulty]||"Обычное")+'</p></div>'+
