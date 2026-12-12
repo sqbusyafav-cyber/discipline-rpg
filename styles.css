@@ -32,3 +32,13 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,a:focus-vi
 .settings-action{width:100%;padding:12px;border:1px solid var(--purple);background:#39224f;color:#fff;font:inherit;font-size:10px}
 .settings-action.secondary{background:#17121e;border-color:#554064;color:var(--text)}
 .settings-hint{font-size:9px;margin-top:3px}
+
+/* Permanent habit selection */
+.habit-picker{margin:18px 0;padding-top:12px;border-top:1px solid rgba(192,132,252,.2)}
+.habit-count{color:#C084FC;font-weight:700;margin:10px 0}
+.habit-options{display:grid;grid-template-columns:1fr;gap:9px;margin:12px 0}
+.habit-option{position:relative;text-align:left;display:flex;flex-direction:column;gap:5px;padding:13px 42px 13px 13px;border:1px solid rgba(192,132,252,.2);border-radius:12px;background:#15121D;color:#E7E1EF;font:inherit}
+.habit-option b{font-size:14px}.habit-option small{color:#aaa1b7;line-height:1.35}.habit-option-kind{font-size:10px;letter-spacing:.08em;color:#C084FC}
+.habit-option-check{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:20px;color:#C084FC}
+.habit-option.is-selected{border-color:#8B3DDB;background:#241936;box-shadow:0 0 14px rgba(139,61,219,.18)}
+.habit-option:disabled{opacity:.55}
