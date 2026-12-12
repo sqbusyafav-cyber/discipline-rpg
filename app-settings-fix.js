@@ -245,7 +245,7 @@ function completeTask(id,period){
  const reward=awardTask(task,period);
  task.reward={...reward,completedAt:new Date().toISOString()};
  save();
- renderTasks(period);renderPlayer();
+ renderTasks(period);renderPlayer();renderQuests();
  openTaskDetails(id,period);
  return true;
 }
