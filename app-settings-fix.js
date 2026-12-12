@@ -3,7 +3,7 @@
 const tg=window.Telegram?.WebApp;
 if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#09090D");tg.setBackgroundColor("#09090D")}catch(_){}}
 const KEY="discipline-rpg-player-v2";
-const initial={schemaVersion:2,profile:{displayName:"Путник Бездны",title:"Новичок"},progression:{level:1,totalXp:0,currentLevelXp:0,reserveStatPoints:0},stats:{strength:1,intelligence:1,discipline:1,energy:1},statPointsEarned:{strength:0,intelligence:0,discipline:0,energy:0},currency:{coins:0},tasks:{dailyDate:"",weeklyKey:"",monthlyKey:"",daily:[],weekly:[],monthly:[]},quests:[],settings:{reducedMotion:false,permanentHabits:[],focus:"balanced",recentDailyTaskIds:[]}};
+const initial={schemaVersion:2,profile:{displayName:"Путник Бездны",title:"Новичок"},progression:{level:1,totalXp:0,currentLevelXp:0,reserveStatPoints:0},history:[],stats:{strength:1,intelligence:1,discipline:1,energy:1},statPointsEarned:{strength:0,intelligence:0,discipline:0,energy:0},currency:{coins:0},tasks:{dailyDate:"",weeklyKey:"",monthlyKey:"",daily:[],weekly:[],monthly:[]},quests:[],settings:{reducedMotion:false,permanentHabits:[],focus:"balanced",recentDailyTaskIds:[]}};
 const taskPool={
 daily:[
 {id:"d-strength-1",title:"Разбуди силу",description:"Выполни короткую физическую тренировку по своему уровню.",stat:"strength",secondary:"discipline",difficulty:"easy",kind:"СИЛА"},
@@ -56,6 +56,7 @@ function load(){
   p.currency={...initial.currency,...v.currency};
   p.tasks={...initial.tasks,...v.tasks};
   p.quests=Array.isArray(v.quests)?v.quests:[];
+  p.history=Array.isArray(v.history)?v.history:[];
   p.settings={...initial.settings,...(v.settings||{})};
   p.settings.permanentHabits=Array.isArray(p.settings.permanentHabits)?p.settings.permanentHabits:[];
   p.settings.focus=["balanced","strength","intelligence","discipline","energy"].includes(p.settings.focus)?p.settings.focus:"balanced";
@@ -208,7 +209,8 @@ function distributeLevelUpPoints(points,earned){
  });
  return Object.fromEntries(shares.map(item=>[item.key,item.units/10]));
 }
-function awardTask(task){
+function awardTask(task,period){
+ const before={level:player.progression.level,totalXp:player.progression.totalXp,stats:{...player.stats}};
  const xp=xpBase[task.difficulty],sp=spBase[task.difficulty];
  player.progression.totalXp+=xp;
  player.progression.currentLevelXp+=xp;
@@ -232,6 +234,7 @@ function awardTask(task){
   }
   levels++;
  }
+ player.history.push({type:"task_completed",at:new Date().toISOString(),taskId:task.id,title:task.title,period:period||"daily",difficulty:task.difficulty,xp,sp,primaryStat:task.stat,secondaryStat:task.secondary,levelBefore:before.level,levelAfter:player.progression.level,totalXpBefore:before.totalXp,totalXpAfter:player.progression.totalXp,statsBefore:before.stats,statsAfter:{...player.stats}});
  save();
  return {xp,sp,primarySP:primary,secondarySP:secondary,levels};
 }
@@ -239,7 +242,7 @@ function completeTask(id,period){
  const task=player.tasks[period]?.find(t=>t.id===id);
  if(!task||task.completed)return false;
  task.completed=true;
- const reward=awardTask(task);
+ const reward=awardTask(task,period);
  task.reward={...reward,completedAt:new Date().toISOString()};
  save();
  renderTasks(period);renderPlayer();
