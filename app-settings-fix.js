@@ -402,15 +402,35 @@ function renderStatistics(){
  const activeQuests=player.quests.filter(q=>q.status==="active").length;
  const completedQuests=player.quests.filter(q=>q.status==="completed").length;
  const statRows=[["Сила","strength"],["Интеллект","intelligence"],["Дисциплина","discipline"],["Энергия","energy"]];
+ const history=Array.isArray(player.history)?player.history:[];
+ const taskEvents=history.filter(event=>event.type==="task_completed");
+ const dayKey=date=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+ const days=[];
+ for(let offset=6;offset>=0;offset--){
+  const date=new Date();date.setHours(0,0,0,0);date.setDate(date.getDate()-offset);
+  const key=dayKey(date);
+  const events=taskEvents.filter(event=>{const d=new Date(event.at);return !Number.isNaN(d.getTime())&&dayKey(d)===key});
+  days.push({key,label:date.toLocaleDateString("ru-RU",{weekday:"short"}),xp:events.reduce((sum,event)=>sum+(Number(event.xp)||0),0),count:events.length});
+ }
+ const maxXp=Math.max(1,...days.map(day=>day.xp));
+ const bars=days.map(day=>'<div class="history-bar-column"><div class="history-bar-value">'+(day.xp?day.xp+' XP':'')+'</div><div class="history-bar-track"><div class="history-bar-fill" style="height:'+Math.max(day.xp?5:0,day.xp/maxXp*100)+'%"></div></div><span>'+day.label+'</span></div>').join("");
+ const recent=taskEvents.slice(-8).reverse();
+ const eventRows=recent.length?recent.map(event=>{
+  const date=new Date(event.at);
+  const when=Number.isNaN(date.getTime())?"":date.toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  return '<div class="history-event"><div><b>'+escapeHTML(event.title||"Выполненное задание")+'</b><small>'+when+' · '+escapeHTML(difficultyNames[event.difficulty]||"Задание")+'</small></div><strong>+'+(Number(event.xp)||0)+' XP</strong></div>';
+ }).join(""):'<p class="settings-hint">История начнёт заполняться после выполнения новых заданий. Старые действия задним числом не добавляются.</p>';
  root.innerHTML='<div class="stats-overview-grid">'+
   '<article class="stats-overview-card"><span>Общий опыт</span><b>'+player.progression.totalXp.toLocaleString("ru-RU")+' XP</b></article>'+
   '<article class="stats-overview-card"><span>Уровень</span><b>'+player.progression.level+' / 100</b></article>'+
   '<article class="stats-overview-card"><span>Монеты</span><b>'+player.currency.coins.toLocaleString("ru-RU")+'</b></article>'+
-  '<article class="stats-overview-card"><span>Квесты</span><b>'+activeQuests+' активных · '+completedQuests+' завершено</b></article></div>'+
+  '<article class="stats-overview-card"><span>Квесты</span><b>'+activeQuests+' активных · '+completedQuests+' завершено</b></article>'+
+  '<article class="stats-overview-card"><span>Заданий в истории</span><b>'+taskEvents.length+'</b></article></div>'+
   '<section class="stats-overview-section"><h3>Характеристики</h3>'+statRows.map(([name,key])=>'<div class="stats-overview-row"><span>'+name+'</span><b>'+player.stats[key].toFixed(1)+'</b></div>').join("")+'</section>'+
   '<section class="stats-overview-section"><h3>Выполнение заданий в текущем периоде</h3>'+
   [['Ежедневные',0],['Недельные',1],['Месячные',2]].map(([name,index])=>'<div class="stats-overview-row"><span>'+name+'</span><b>'+completed[index]+' / '+total[index]+'</b></div>').join("")+'</section>'+
-  '<p class="settings-hint">Показатели заданий относятся к текущему дню, неделе и месяцу. Исторические графики появятся после добавления журнала событий и накопительной статистики.</p>';
+  '<section class="stats-overview-section"><h3>Опыт за последние 7 дней</h3><div class="history-chart">'+bars+'</div><p class="settings-hint">График учитывает завершённые задания с момента установки журнала истории.</p></section>'+
+  '<section class="stats-overview-section"><h3>Последние события</h3><div class="history-events">'+eventRows+'</div></section>';
 }
 function renderPlayer(){
  const lvl=player.progression.level,need=requiredXp(lvl);
