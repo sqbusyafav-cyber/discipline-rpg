@@ -202,13 +202,66 @@ function awardTask(task){
  return {xp,sp,levels};
 }
 function completeTask(id,period){
- const task=player.tasks[period].find(t=>t.id===id);
- if(!task||task.completed)return;
+ const task=player.tasks[period]?.find(t=>t.id===id);
+ if(!task||task.completed)return false;
  task.completed=true;
  const reward=awardTask(task);
+ task.reward={...reward,completedAt:new Date().toISOString()};
+ save();
  renderTasks(period);renderPlayer();
- toast("+"+reward.xp+" XP · +" + reward.sp + " SP"+(reward.levels?" · Новый уровень!":""));
+ openTaskDetails(id,period);
+ return true;
 }
+let activeTaskModal=null;
+function escapeHTML(value){
+ return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+}
+function openTaskDetails(id,period){
+ const task=player.tasks[period]?.find(t=>t.id===id);
+ if(!task)return;
+ activeTaskModal={id,period};
+ const modal=document.getElementById("task-modal");
+ const title=document.getElementById("task-modal-title");
+ const periodLabel=document.getElementById("task-modal-period");
+ const content=document.getElementById("task-modal-content");
+ const actions=document.getElementById("task-modal-actions");
+ const completeButton=document.getElementById("task-modal-complete");
+ const xp=xpBase[task.difficulty]||0,sp=spBase[task.difficulty]||0;
+ const primarySP=Math.round(sp*.8*10)/10,secondarySP=Math.round(sp*.2*10)/10;
+ const periodNames={daily:"ЕЖЕДНЕВНОЕ ЗАДАНИЕ",weekly:"НЕДЕЛЬНОЕ ЗАДАНИЕ",monthly:"МЕСЯЧНОЕ ЗАДАНИЕ"};
+ title.textContent=task.title;
+ periodLabel.textContent=periodNames[period]||"ПОДРОБНОСТИ ЗАДАНИЯ";
+ let resultHTML="";
+ if(task.completed){
+  const reward=task.reward;
+  resultHTML='<div class="task-detail-result"><span class="task-result-mark">✦</span><b>Задание выполнено</b><p>'+(reward?"Награды уже начислены на твой профиль.":"Это задание уже отмечено выполненным.")+'</p>'+
+   (reward?'<div class="task-detail-rewards"><span>+'+reward.xp+' XP получено</span><span>+'+reward.primarySP.toFixed(1)+' SP · '+escapeHTML(statNames[task.stat])+'</span><span>+'+reward.secondarySP.toFixed(1)+' SP · '+escapeHTML(statNames[task.secondary])+'</span>'+(reward.levels?'<span>Новых уровней: '+reward.levels+'</span>':'')+'</div>':'')+'</div>';
+ }else{
+  resultHTML='<div class="task-detail-block"><span class="task-detail-label">ЧТО НУЖНО СДЕЛАТЬ</span><p>'+escapeHTML(task.description)+'</p></div>'+
+   '<div class="task-detail-block"><span class="task-detail-label">СЛОЖНОСТЬ</span><p>'+escapeHTML(difficultyNames[task.difficulty]||"Обычное")+'</p></div>'+
+   '<div class="task-detail-block"><span class="task-detail-label">ХАРАКТЕРИСТИКИ</span><p>'+escapeHTML(statNames[task.stat])+' — основная · '+escapeHTML(statNames[task.secondary])+' — дополнительная</p></div>'+
+   '<div class="task-detail-block"><span class="task-detail-label">НАГРАДЫ</span><div class="task-detail-rewards"><span>+'+xp+' XP</span><span>+'+primarySP.toFixed(1)+' SP · '+escapeHTML(statNames[task.stat])+'</span><span>+'+secondarySP.toFixed(1)+' SP · '+escapeHTML(statNames[task.secondary])+'</span></div></div>'+
+   '<p class="task-detail-note">Отмечай задание выполненным только после того, как действительно завершишь его. Награда начисляется один раз.</p>';
+ }
+ content.innerHTML=resultHTML;
+ actions.hidden=task.completed;
+ completeButton.textContent="Подтвердить выполнение";
+ modal.hidden=false;
+ document.body.classList.add("modal-open");
+}
+function closeTaskDetails(){
+ const modal=document.getElementById("task-modal");
+ if(modal)modal.hidden=true;
+ document.body.classList.remove("modal-open");
+ activeTaskModal=null;
+}
+document.querySelectorAll("[data-modal-close]").forEach(button=>button.addEventListener("click",closeTaskDetails));
+document.getElementById("task-modal-complete")?.addEventListener("click",()=>{
+ if(!activeTaskModal)return;
+ const current={...activeTaskModal};
+ completeTask(current.id,current.period);
+});
+document.addEventListener("keydown",event=>{if(event.key==="Escape")closeTaskDetails()});
 function renderTasks(period="daily"){
  const tasks=player.tasks[period]||[];
  const done=tasks.filter(t=>t.completed).length;
@@ -217,9 +270,9 @@ function renderTasks(period="daily"){
  const list=document.getElementById("task-list");
  list.innerHTML=tasks.map(t=>{
   const xp=xpBase[t.difficulty],sp=spBase[t.difficulty];
-  return '<article class="task-card '+(t.completed?'is-complete':'')+'"><div class="task-card-top"><span class="task-kind">'+t.kind+'</span><span class="task-difficulty">'+difficultyNames[t.difficulty]+'</span></div><h3>'+t.title+'</h3><p>'+t.description+'</p><div class="task-rewards"><span>+'+xp+' XP</span><span>+'+sp+' SP</span><span>'+statNames[t.stat]+' / '+statNames[t.secondary]+'</span></div><button class="task-complete" data-complete="'+t.id+'" '+(t.completed?'disabled':'')+'>'+(t.completed?'Выполнено':'Выполнить')+'</button></article>';
+  return '<article class="task-card '+(t.completed?'is-complete':'')+'"><div class="task-card-top"><span class="task-kind">'+escapeHTML(t.kind)+'</span><span class="task-difficulty">'+escapeHTML(difficultyNames[t.difficulty]||"Обычное")+'</span></div><h3>'+escapeHTML(t.title)+'</h3><p>'+escapeHTML(t.description)+'</p><div class="task-rewards"><span>+'+xp+' XP</span><span>+'+sp+' SP</span><span>'+escapeHTML(statNames[t.stat])+' / '+escapeHTML(statNames[t.secondary])+'</span></div><button class="task-complete" data-details="'+escapeHTML(t.id)+'">'+(t.completed?'Посмотреть результат':'Подробнее о задании')+'</button></article>';
  }).join("");
- list.querySelectorAll("[data-complete]").forEach(b=>b.addEventListener("click",()=>completeTask(b.dataset.complete,period)));
+ list.querySelectorAll("[data-details]").forEach(b=>b.addEventListener("click",()=>openTaskDetails(b.dataset.details,period)));
 }
 function renderPlayer(){
  const lvl=player.progression.level,need=requiredXp(lvl);
