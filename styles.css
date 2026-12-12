@@ -107,3 +107,7 @@ body.modal-open{overflow:hidden}
 /* Quest detail modal shares the task detail visual system */
 #quest-modal .task-modal-panel{border-color:#76509a}
 #quest-modal .task-modal-primary:disabled{opacity:.5;cursor:not-allowed}
+
+.quest-card.is-locked{border-color:#39313f;opacity:.78}
+.quest-lock-note{margin:10px 0 0!important;padding:8px;border-left:2px solid #8b3ddb;background:#20182a;color:#d4b8ef!important;font-size:9px!important}
+.quest-card.is-locked .quest-action{background:#211c27;border-color:#554b5d;color:#b9aebe}
