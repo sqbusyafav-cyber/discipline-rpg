@@ -346,7 +346,7 @@ function openQuestDetails(id){
  document.getElementById("quest-modal-title").textContent=quest.title;
  const content=document.getElementById("quest-modal-content");
  const lockReason=questLockReason(quest);
-  const stateNote=status==="locked"?lockReason:status==="active"?"Квест принят. Отслеживание условий будет подключено следующим этапом.":status==="completed"?"Этот квест уже завершён.":"Ознакомься с описанием перед принятием квеста.";
+  const stateNote=status==="locked"?lockReason:status==="active"?"Квест находится в активных. После выполнения цели подтверди завершение — запись появится в истории.":status==="completed"?"Квест завершён "+(record?.completedAt?new Date(record.completedAt).toLocaleString("ru-RU"):"")+".":"Ознакомься с описанием перед принятием квеста.";
  content.innerHTML='<div class="task-detail-block"><span class="task-detail-label">ОПИСАНИЕ</span><p>'+escapeHTML(quest.description)+'</p></div>'+
   '<div class="task-detail-block"><span class="task-detail-label">СЛОЖНОСТЬ И РЕДКОСТЬ</span><p>'+escapeHTML(difficultyNames[quest.difficulty])+' · '+escapeHTML(quest.rarity)+'</p></div>'+
   '<div class="task-detail-block"><span class="task-detail-label">ХАРАКТЕРИСТИКИ</span><p>'+escapeHTML(statNames[quest.stat])+' — основная · '+escapeHTML(statNames[quest.secondary])+' — дополнительная</p></div>'+
@@ -355,13 +355,37 @@ function openQuestDetails(id){
   '<p class="task-detail-note">'+escapeHTML(stateNote)+'</p>';
  const actions=document.getElementById("quest-modal-actions");
  const accept=document.getElementById("quest-modal-accept");
- actions.hidden=status!=="available";
+ actions.hidden=status!=="available"&&status!=="active";
+ accept.hidden=status!=="available";
  const active=player.quests.filter(q=>q.status==="active");
  const totalLimit=Object.values(questLimits).reduce((a,b)=>a+b,0);
  const blocked=active.length>=totalLimit||active.filter(q=>q.type===quest.type).length>=questLimits[quest.type];
  accept.disabled=blocked;
  accept.textContent=blocked?"Лимит активных квестов":"Принять квест";
+ let finish=document.getElementById("quest-modal-finish");
+ if(!finish){
+  finish=document.createElement("button");
+  finish.type="button";finish.id="quest-modal-finish";finish.className="task-modal-primary";
+  actions.appendChild(finish);
+ }
+ finish.hidden=status!=="active";
+ finish.textContent="Подтвердить завершение квеста";
+ finish.onclick=()=>finishQuest(activeQuestModalId);
  modal.hidden=false;document.body.classList.add("modal-open");
+}
+function finishQuest(id){
+ const quest=questCatalog.find(q=>q.id===id);
+ const record=player.quests.find(q=>q.id===id);
+ if(!quest||!record||record.status!=="active")return;
+ if(!window.confirm("Подтвердить, что квест «"+quest.title+"» действительно выполнен?"))return;
+ const completedAt=new Date().toISOString();
+ record.status="completed";
+ record.completedAt=completedAt;
+ player.history.push({type:"quest_completed",questId:quest.id,title:quest.title,questType:quest.type,at:completedAt});
+ save();
+ renderQuests();
+ openQuestDetails(id);
+ toast("Квест отмечен завершённым");
 }
 function closeQuestDetails(){
  const modal=document.getElementById("quest-modal");if(modal)modal.hidden=true;
@@ -374,7 +398,7 @@ document.getElementById("quest-modal-accept")?.addEventListener("click",()=>{
  const active=player.quests.filter(q=>q.status==="active");
  const totalLimit=Object.values(questLimits).reduce((a,b)=>a+b,0);
  if(active.length>=totalLimit||active.filter(q=>q.type===quest.type).length>=questLimits[quest.type]){toast("Достигнут лимит активных квестов");return}
- player.quests.push({id:quest.id,type:quest.type,status:"active",acceptedAt:new Date().toISOString()});
+ player.quests.push({id:quest.id,type:quest.type,status:"active",acceptedAt:new Date().toISOString(),progress:0});
  save();closeQuestDetails();renderQuests();toast("Квест добавлен в активные");
 });
 function renderQuests(){
