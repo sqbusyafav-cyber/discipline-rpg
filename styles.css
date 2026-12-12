@@ -103,3 +103,7 @@ body.modal-open{overflow:hidden}
 .quest-action{width:100%;padding:10px;border:1px solid var(--purple);background:#39224f;color:#fff;font-size:10px}
 .quest-action:disabled{opacity:.55}
 .quest-empty{padding:20px 12px;text-align:center;border:1px dashed var(--line);font-size:10px;line-height:1.6;color:var(--muted)}
+
+/* Quest detail modal shares the task detail visual system */
+#quest-modal .task-modal-panel{border-color:#76509a}
+#quest-modal .task-modal-primary:disabled{opacity:.5;cursor:not-allowed}
