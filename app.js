@@ -3,9 +3,42 @@
 const tg=window.Telegram?.WebApp;
 if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#09090D");tg.setBackgroundColor("#09090D")}catch(_){}}
 const KEY="discipline-rpg-player-v2";
-const initial={schemaVersion:2,profile:{displayName:"Путник Бездны",title:"Новичок"},progression:{level:1,totalXp:0,currentLevelXp:0},stats:{strength:1,intelligence:1,discipline:1,energy:1},currency:{coins:0},settings:{reducedMotion:false}};
+const initial={schemaVersion:2,profile:{displayName:"Путник Бездны",title:"Новичок"},progression:{level:1,totalXp:0,currentLevelXp:0},stats:{strength:1,intelligence:1,discipline:1,energy:1},statPointsEarned:{strength:0,intelligence:0,discipline:0,energy:0},currency:{coins:0},tasks:{dailyDate:"",daily:[],weekly:[],monthly:[]},settings:{reducedMotion:false}};
+const taskPool={
+daily:[
+{id:"d-strength-1",title:"Разбуди силу",description:"Выполни короткую физическую тренировку по своему уровню.",stat:"strength",secondary:"discipline",difficulty:"easy",kind:"СИЛА"},
+{id:"d-intelligence-1",title:"Пища для разума",description:"Прочитай несколько страниц книги или изучи новую тему.",stat:"intelligence",secondary:"discipline",difficulty:"medium",kind:"ИНТЕЛЛЕКТ"},
+{id:"d-discipline-1",title:"Первый шаг",description:"Выбери одну отложенную задачу и доведи её до результата.",stat:"discipline",secondary:"intelligence",difficulty:"medium",kind:"ДИСЦИПЛИНА"},
+{id:"d-discipline-2",title:"Час без отвлечений",description:"Удели важному делу время без переключения на постороннее.",stat:"discipline",secondary:"energy",difficulty:"easy",kind:"ДИСЦИПЛИНА"},
+{id:"d-energy-1",title:"Заряд энергии",description:"Выйди на прогулку или выбери лёгкую активность для восстановления.",stat:"energy",secondary:"strength",difficulty:"easy",kind:"ЭНЕРГИЯ"}
+],
+weekly:[
+{id:"w-strength-1",title:"Неделя движения",description:"Проведи три физические активности за неделю.",stat:"strength",secondary:"energy",difficulty:"hard",kind:"СИЛА"},
+{id:"w-intelligence-1",title:"Новая глава",description:"Выдели время на обучение в три разных дня.",stat:"intelligence",secondary:"discipline",difficulty:"hard",kind:"ИНТЕЛЛЕКТ"},
+{id:"w-discipline-1",title:"Порядок в делах",description:"Разбери одну важную отложенную задачу и заверши её.",stat:"discipline",secondary:"intelligence",difficulty:"medium",kind:"ДИСЦИПЛИНА"}
+],
+monthly:[
+{id:"m-strength-1",title:"Испытание выносливости",description:"Сформируй и выполни личную цель по физической активности.",stat:"strength",secondary:"discipline",difficulty:"veryhard",kind:"СИЛА"},
+{id:"m-intelligence-1",title:"Месяц развития",description:"Освой новую тему или навык и зафиксируй результат.",stat:"intelligence",secondary:"discipline",difficulty:"veryhard",kind:"ИНТЕЛЛЕКТ"}
+]};
+const xpBase={easy:5,medium:15,hard:25,veryhard:40,challenge:70};
+const spBase={easy:1,medium:2,hard:3,veryhard:5,challenge:8};
+const difficultyNames={easy:"Лёгкое",medium:"Среднее",hard:"Сложное",veryhard:"Очень сложное",challenge:"Испытание"};
+const statNames={strength:"Сила",intelligence:"Интеллект",discipline:"Дисциплина",energy:"Энергия"};
 function clone(v){return JSON.parse(JSON.stringify(v))}
-function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||"null");return v?.schemaVersion===2?{...clone(initial),...v}:clone(initial)}catch(_){return clone(initial)}}
+function load(){
+ try{
+  const v=JSON.parse(localStorage.getItem(KEY)||"null");
+  if(!v||v.schemaVersion!==2)return clone(initial);
+  const p={...clone(initial),...v};
+  p.progression={...initial.progression,...v.progression};
+  p.stats={...initial.stats,...v.stats};
+  p.statPointsEarned={...initial.statPointsEarned,...v.statPointsEarned};
+  p.currency={...initial.currency,...v.currency};
+  p.tasks={...initial.tasks,...v.tasks};
+  return p;
+ }catch(_){return clone(initial)}
+}
 const player=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(player))}catch(_){toast("Не удалось сохранить данные на устройстве")}}
 const screens=[...document.querySelectorAll("[data-screen]")],nav=[...document.querySelectorAll("[data-nav]")];
@@ -13,16 +46,85 @@ const titles={inventory:"Инвентарь",shop:"Магазин",achievements:
 function show(name){screens.forEach(s=>s.classList.toggle("is-active",s.dataset.screen===name));nav.forEach(n=>n.classList.toggle("is-active",n.dataset.nav===name));const sub=document.getElementById("subpage-view");if(sub)sub.hidden=true;window.scrollTo({top:0,behavior:"smooth"})}
 nav.forEach(n=>n.addEventListener("click",()=>show(n.dataset.nav)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.go)));
-document.querySelectorAll("[data-task-period]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-task-period]").forEach(x=>x.classList.toggle("is-selected",x===b));document.getElementById("task-progress").textContent=({daily:"0 / 5",weekly:"0 / 3",monthly:"0 / 2"})[b.dataset.taskPeriod]}));
+document.querySelectorAll("[data-task-period]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-task-period]").forEach(x=>x.classList.toggle("is-selected",x===b));renderTasks(b.dataset.taskPeriod)}));
 document.querySelectorAll(".quest-type").forEach(b=>b.addEventListener("click",()=>document.querySelectorAll(".quest-type").forEach(x=>x.classList.toggle("is-selected",x===b))));
 const sub=document.getElementById("subpage-view");
 document.querySelectorAll("[data-subpage]").forEach(b=>b.addEventListener("click",()=>{document.getElementById("subpage-title").textContent=titles[b.dataset.subpage]||"Раздел";sub.hidden=false;sub.scrollIntoView({behavior:"smooth",block:"start"})}));
 document.getElementById("subpage-back").addEventListener("click",()=>sub.hidden=true);
 function toast(message){const el=document.getElementById("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),1800)}
-document.getElementById("hero-name").textContent=player.profile.displayName;
-document.getElementById("hero-level").textContent=String(player.progression.level).padStart(2,"0");
-document.getElementById("hero-xp").textContent=player.progression.currentLevelXp+" / 150 XP";
-document.getElementById("hero-xp-bar").style.width=Math.min(100,player.progression.currentLevelXp/150*100)+"%";
+function localDateKey(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
+function ensureDaily(){
+ const today=localDateKey();
+ if(player.tasks.dailyDate!==today){player.tasks.dailyDate=today;player.tasks.daily=taskPool.daily.map(t=>({...t,completed:false}))}
+ if(!player.tasks.weekly?.length)player.tasks.weekly=taskPool.weekly.map(t=>({...t,completed:false}));
+ if(!player.tasks.monthly?.length)player.tasks.monthly=taskPool.monthly.map(t=>({...t,completed:false}));
+ save();
+}
+function requiredXp(level){return Math.round(150+(level-1)*(15000-150)/98)}
+function awardTask(task){
+ const xp=xpBase[task.difficulty],sp=spBase[task.difficulty];
+ player.progression.totalXp+=xp;
+ player.progression.currentLevelXp+=xp;
+ const primary=Math.round(sp*.8*10)/10,secondary=Math.round(sp*.2*10)/10;
+ player.stats[task.stat]=Math.round((player.stats[task.stat]+primary)*10)/10;
+ player.stats[task.secondary]=Math.round((player.stats[task.secondary]+secondary)*10)/10;
+ player.statPointsEarned[task.stat]=Math.round((player.statPointsEarned[task.stat]+primary)*10)/10;
+ player.statPointsEarned[task.secondary]=Math.round((player.statPointsEarned[task.secondary]+secondary)*10)/10;
+ let levels=0;
+ while(player.progression.level<100&&player.progression.currentLevelXp>=requiredXp(player.progression.level)){
+  player.progression.currentLevelXp-=requiredXp(player.progression.level);
+  player.progression.level++;
+  const total=Object.values(player.statPointsEarned).reduce((a,b)=>a+b,0);
+  if(total>0){
+   for(const k of Object.keys(player.stats)){
+    const bonus=Math.round((2*player.statPointsEarned[k]/total)*10)/10;
+    player.stats[k]=Math.round((player.stats[k]+bonus)*10)/10;
+    player.statPointsEarned[k]=0;
+   }
+  }
+  levels++;
+ }
+ save();
+ return {xp,sp,levels};
+}
+function completeTask(id,period){
+ const task=player.tasks[period].find(t=>t.id===id);
+ if(!task||task.completed)return;
+ task.completed=true;
+ const reward=awardTask(task);
+ renderTasks(period);renderPlayer();
+ toast("+"+reward.xp+" XP · +" + reward.sp + " SP"+(reward.levels?" · Новый уровень!":""));
+}
+function renderTasks(period="daily"){
+ const tasks=player.tasks[period]||[];
+ const done=tasks.filter(t=>t.completed).length;
+ const count=period==="daily"?5:period==="weekly"?3:2;
+ document.getElementById("task-progress").textContent=done+" / "+count;
+ const list=document.getElementById("task-list");
+ list.innerHTML=tasks.map(t=>{
+  const xp=xpBase[t.difficulty],sp=spBase[t.difficulty];
+  return '<article class="task-card '+(t.completed?'is-complete':'')+'"><div class="task-card-top"><span class="task-kind">'+t.kind+'</span><span class="task-difficulty">'+difficultyNames[t.difficulty]+'</span></div><h3>'+t.title+'</h3><p>'+t.description+'</p><div class="task-rewards"><span>+'+xp+' XP</span><span>+'+sp+' SP</span><span>'+statNames[t.stat]+' / '+statNames[t.secondary]+'</span></div><button class="task-complete" data-complete="'+t.id+'" '+(t.completed?'disabled':'')+'>'+(t.completed?'Выполнено':'Выполнить')+'</button></article>';
+ }).join("");
+ list.querySelectorAll("[data-complete]").forEach(b=>b.addEventListener("click",()=>completeTask(b.dataset.complete,period)));
+}
+function renderPlayer(){
+ const lvl=player.progression.level,need=requiredXp(lvl);
+ document.getElementById("hero-name").textContent=player.profile.displayName;
+ document.getElementById("hero-level").textContent=String(lvl).padStart(2,"0");
+ document.getElementById("hero-xp").textContent=player.progression.currentLevelXp+" / "+need+" XP";
+ document.getElementById("hero-xp-bar").style.width=Math.min(100,player.progression.currentLevelXp/need*100)+"%";
+ const homeStats=document.querySelectorAll(".stats-grid .stat-card strong");
+ ["strength","intelligence","discipline","energy"].forEach((k,i)=>{if(homeStats[i])homeStats[i].textContent=player.stats[k].toFixed(1)});
+ const charStats=document.querySelectorAll(".character-stats b");
+ ["strength","intelligence","discipline","energy"].forEach((k,i)=>{if(charStats[i])charStats[i].textContent=player.stats[k].toFixed(1)});
+ const heroTitle=document.getElementById("hero-title");
+ if(heroTitle)heroTitle.textContent=player.profile.title+" · Путь продолжается";
+ const homeProgress=document.querySelector(".section-title .section-note");
+ if(homeProgress)homeProgress.textContent=player.tasks.daily.filter(t=>t.completed).length+" / 5";
+}
+ensureDaily();
+renderTasks();
+renderPlayer();
 save();
-window.DisciplineRPG={showScreen:show,savePlayer:save,getPlayer:()=>clone(player)};
+window.DisciplineRPG={showScreen:show,savePlayer:save,getPlayer:()=>clone(player),completeTask};
 })();
