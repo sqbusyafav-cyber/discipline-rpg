@@ -21,6 +21,7 @@ monthly:[
 {id:"m-strength-1",title:"Испытание выносливости",description:"Сформируй и выполни личную цель по физической активности.",stat:"strength",secondary:"discipline",difficulty:"veryhard",kind:"СИЛА"},
 {id:"m-intelligence-1",title:"Месяц развития",description:"Освой новую тему или навык и зафиксируй результат.",stat:"intelligence",secondary:"discipline",difficulty:"veryhard",kind:"ИНТЕЛЛЕКТ"}
 ]};
+const habitCatalog=[{"id":"habit-walk","title":"Ежедневная прогулка","description":"Прогуляйся в комфортном темпе.","stat":"energy","secondary":"strength","difficulty":"easy","kind":"ЭНЕРГИЯ"},{"id":"habit-mobility","title":"Разминка и подвижность","description":"Сделай короткую разминку или упражнения на подвижность.","stat":"energy","secondary":"strength","difficulty":"easy","kind":"ЭНЕРГИЯ"},{"id":"habit-water","title":"Осознанное восстановление","description":"Устрой короткую паузу и восстановись без телефона.","stat":"energy","secondary":"discipline","difficulty":"easy","kind":"ЭНЕРГИЯ"},{"id":"habit-reading","title":"Чтение каждый день","description":"Прочитай несколько страниц книги.","stat":"intelligence","secondary":"discipline","difficulty":"easy","kind":"ИНТЕЛЛЕКТ"},{"id":"habit-learning","title":"Изучение нового","description":"Удели время изучению языка, темы или навыка.","stat":"intelligence","secondary":"discipline","difficulty":"medium","kind":"ИНТЕЛЛЕКТ"},{"id":"habit-notes","title":"Запиши полезную мысль","description":"Зафиксируй одну новую идею или вывод.","stat":"intelligence","secondary":"discipline","difficulty":"easy","kind":"ИНТЕЛЛЕКТ"},{"id":"habit-plan","title":"План на день","description":"Определи одну главную задачу и первый шаг к ней.","stat":"discipline","secondary":"intelligence","difficulty":"easy","kind":"ДИСЦИПЛИНА"},{"id":"habit-focus","title":"Фокус без отвлечений","description":"Поработай над важным делом без переключений.","stat":"discipline","secondary":"energy","difficulty":"medium","kind":"ДИСЦИПЛИНА"},{"id":"habit-tidy","title":"Порядок вокруг","description":"Наведи порядок в одной небольшой зоне.","stat":"discipline","secondary":"energy","difficulty":"easy","kind":"ДИСЦИПЛИНА"},{"id":"habit-workout","title":"Физическая активность","description":"Выполни короткую тренировку по своему уровню.","stat":"strength","secondary":"discipline","difficulty":"medium","kind":"СИЛА"},{"id":"habit-pushups","title":"Упражнения с собственным весом","description":"Сделай подходы простых упражнений по своим возможностям.","stat":"strength","secondary":"energy","difficulty":"easy","kind":"СИЛА"},{"id":"habit-stretch","title":"Лёгкая активность","description":"Добавь немного движения в течение дня.","stat":"strength","secondary":"energy","difficulty":"easy","kind":"СИЛА"}];
 const xpBase={easy:5,medium:15,hard:25,veryhard:40,challenge:70};
 const spBase={easy:1,medium:2,hard:3,veryhard:5,challenge:8};
 const difficultyNames={easy:"Лёгкое",medium:"Среднее",hard:"Сложное",veryhard:"Очень сложное",challenge:"Испытание"};
@@ -36,6 +37,8 @@ function load(){
   p.statPointsEarned={...initial.statPointsEarned,...v.statPointsEarned};
   p.currency={...initial.currency,...v.currency};
   p.tasks={...initial.tasks,...v.tasks};
+  p.settings={...initial.settings,...(v.settings||{})};
+  p.settings.permanentHabits=Array.isArray(p.settings.permanentHabits)?p.settings.permanentHabits:[];
   return p;
  }catch(_){return clone(initial)}
 }
@@ -60,13 +63,49 @@ document.querySelectorAll("[data-subpage]").forEach(b=>b.addEventListener("click
 document.getElementById("subpage-back").addEventListener("click",()=>sub.hidden=true);
 function toast(message){const el=document.getElementById("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),1800)}
 function localDateKey(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
+function buildDailyTasks(dateKey){
+ const selected=player.settings.permanentHabits.map(id=>habitCatalog.find(h=>h.id===id)).filter(Boolean);
+ if(selected.length!==2)return taskPool.daily.map(t=>({...t,completed:false}));
+ const seed=Number(dateKey.replace(/-/g,""))||1;
+ const pool=taskPool.daily.filter(t=>!selected.some(h=>h.stat===t.stat&&h.title===t.title));
+ const start=seed%pool.length;
+ const rotating=[0,1,2].map(i=>({...pool[(start+i)%pool.length],completed:false,rotationKey:dateKey}));
+ return [...selected.map(h=>({...h,completed:false})),...rotating];
+}
+function renderHabitPicker(){
+ const root=document.getElementById("habit-options");
+ if(!root)return;
+ const chosen=player.settings.permanentHabits;
+ root.querySelectorAll("[data-habit]").forEach(b=>{
+  const active=chosen.includes(b.dataset.habit)||selectedHabits.includes(b.dataset.habit);
+  b.classList.toggle("is-selected",active);
+  const mark=b.querySelector(".habit-option-check");if(mark)mark.textContent=active?"✓":"＋";
+ });
+ const count=document.getElementById("habit-count");
+ if(count)count.textContent="Выбрано: "+selectedHabits.length+" / 2";
+ const saveButton=document.getElementById("habit-save");
+ if(saveButton)saveButton.disabled=selectedHabits.length!==2||selectedHabits.slice().sort().join("|")===chosen.slice().sort().join("|");
+}
+let selectedHabits=[...player.settings.permanentHabits];
+document.getElementById("habit-options")?.addEventListener("click",e=>{
+ const button=e.target.closest("[data-habit]");if(!button)return;
+ const id=button.dataset.habit;
+ if(selectedHabits.includes(id))selectedHabits=selectedHabits.filter(x=>x!==id);
+ else if(selectedHabits.length<2)selectedHabits.push(id);
+ renderHabitPicker();
+});
+document.getElementById("habit-save")?.addEventListener("click",()=>{
+ if(selectedHabits.length!==2)return;
+ player.settings.permanentHabits=[...selectedHabits];save();renderHabitPicker();
+ toast("Привычки сохранены · вступят в силу завтра");
+});
 function ensureDaily(){
  const now=new Date(),today=localDateKey();
  const monday=new Date(now.getFullYear(),now.getMonth(),now.getDate());
  monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
  const weekKey=localDateKeyFrom(monday);
  const monthKey=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
- if(player.tasks.dailyDate!==today){player.tasks.dailyDate=today;player.tasks.daily=taskPool.daily.map(t=>({...t,completed:false}))}
+ if(player.tasks.dailyDate!==today){player.tasks.dailyDate=today;player.tasks.daily=buildDailyTasks(today)}
  if(player.tasks.weeklyKey!==weekKey){player.tasks.weeklyKey=weekKey;player.tasks.weekly=taskPool.weekly.map(t=>({...t,completed:false}))}
  if(player.tasks.monthlyKey!==monthKey){player.tasks.monthlyKey=monthKey;player.tasks.monthly=taskPool.monthly.map(t=>({...t,completed:false}))}
  save();
@@ -166,6 +205,7 @@ document.getElementById("backup-export")?.addEventListener("click",exportBackup)
 document.getElementById("backup-import-trigger")?.addEventListener("click",()=>document.getElementById("backup-import-file").click());
 document.getElementById("backup-import-file")?.addEventListener("change",e=>{importBackup(e.target.files?.[0]);e.target.value=""});
 ensureDaily();
+renderHabitPicker();
 renderTasks();
 renderPlayer();
 save();
