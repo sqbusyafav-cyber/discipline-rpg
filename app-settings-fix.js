@@ -70,6 +70,9 @@ function show(name){screens.forEach(s=>s.classList.toggle("is-active",s.dataset.
 nav.forEach(n=>n.addEventListener("click",()=>show(n.dataset.nav)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.go)));
 document.querySelectorAll("[data-task-period]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-task-period]").forEach(x=>x.classList.toggle("is-selected",x===b));renderTasks(b.dataset.taskPeriod)}));
+const taskFilters={stat:"all",difficulty:"all"};
+document.getElementById("task-filter-stat")?.addEventListener("change",event=>{taskFilters.stat=event.target.value;const active=document.querySelector("[data-task-period].is-selected")?.dataset.taskPeriod||"daily";renderTasks(active)});
+document.getElementById("task-filter-difficulty")?.addEventListener("change",event=>{taskFilters.difficulty=event.target.value;const active=document.querySelector("[data-task-period].is-selected")?.dataset.taskPeriod||"daily";renderTasks(active)});
 document.querySelectorAll(".quest-type").forEach(b=>b.addEventListener("click",()=>document.querySelectorAll(".quest-type").forEach(x=>x.classList.toggle("is-selected",x===b))));
 const sub=document.getElementById("subpage-view");
 document.querySelectorAll("[data-subpage]").forEach(b=>b.addEventListener("click",()=>{
@@ -267,8 +270,13 @@ function renderTasks(period="daily"){
  const done=tasks.filter(t=>t.completed).length;
  const count=period==="daily"?5:period==="weekly"?3:2;
  document.getElementById("task-progress").textContent=done+" / "+count;
+ const filtered=tasks.filter(t=>(taskFilters.stat==="all"||t.stat===taskFilters.stat||t.secondary===taskFilters.stat)&&(taskFilters.difficulty==="all"||t.difficulty===taskFilters.difficulty));
  const list=document.getElementById("task-list");
- list.innerHTML=tasks.map(t=>{
+ if(!filtered.length){
+  list.innerHTML='<div class="task-empty">По выбранным фильтрам заданий нет. Измени характеристику или сложность.</div>';
+  return;
+ }
+ list.innerHTML=filtered.map(t=>{
   const xp=xpBase[t.difficulty],sp=spBase[t.difficulty];
   return '<article class="task-card '+(t.completed?'is-complete':'')+'"><div class="task-card-top"><span class="task-kind">'+escapeHTML(t.kind)+'</span><span class="task-difficulty">'+escapeHTML(difficultyNames[t.difficulty]||"Обычное")+'</span></div><h3>'+escapeHTML(t.title)+'</h3><p>'+escapeHTML(t.description)+'</p><div class="task-rewards"><span>+'+xp+' XP</span><span>+'+sp+' SP</span><span>'+escapeHTML(statNames[t.stat])+' / '+escapeHTML(statNames[t.secondary])+'</span></div><button class="task-complete" data-details="'+escapeHTML(t.id)+'">'+(t.completed?'Посмотреть результат':'Подробнее о задании')+'</button></article>';
  }).join("");
