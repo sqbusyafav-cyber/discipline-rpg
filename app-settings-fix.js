@@ -99,6 +99,8 @@ function load(){
 }
 const player=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(player))}catch(_){toast("Не удалось сохранить данные на устройстве")}}
+window.addEventListener("pagehide",save);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")save()});
 const screens=[...document.querySelectorAll("[data-screen]")],nav=[...document.querySelectorAll("[data-nav]")];
 const titles={inventory:"Инвентарь",shop:"Магазин",achievements:"Достижения",statistics:"Статистика",profile:"Профиль",settings:"Настройки"};
 function show(name){screens.forEach(s=>s.classList.toggle("is-active",s.dataset.screen===name));nav.forEach(n=>n.classList.toggle("is-active",n.dataset.nav===name));const sub=document.getElementById("subpage-view");if(sub)sub.hidden=true;window.scrollTo({top:0,behavior:"smooth"})}
@@ -826,7 +828,7 @@ function renderPlayer(){
  if(homeProgress)homeProgress.textContent=player.tasks.daily.filter(t=>t.completed).length+" / 5";
 }
 function exportBackup(){
- const backup={format:"discipline-rpg-backup",version:1,createdAt:new Date().toISOString(),player:clone(player)};
+ const backup={format:"discipline-rpg-backup",version:2,createdAt:new Date().toISOString(),player:clone(player)};
  const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
  const url=URL.createObjectURL(blob);
  const a=document.createElement("a");a.href=url;a.download="discipline-rpg-backup-"+localDateKey()+".json";
@@ -840,7 +842,7 @@ function importBackup(file){
   try{
    const backup=JSON.parse(String(reader.result||""));
    const p=backup?.player;
-   if(backup?.format!=="discipline-rpg-backup"||backup?.version!==1||!p||p.schemaVersion!==2||
+   if(backup?.format!=="discipline-rpg-backup"||![1,2].includes(backup?.version)||!p||p.schemaVersion!==2||
       !p.progression||!p.stats||!p.tasks||!p.currency)throw new Error("Файл не распознан");
    if(!Number.isFinite(p.progression.level)||p.progression.level<1||p.progression.level>100||
       !Number.isFinite(p.progression.totalXp)||!Number.isFinite(p.progression.currentLevelXp)||
