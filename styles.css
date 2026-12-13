@@ -201,3 +201,9 @@ body.modal-open{overflow:hidden}
 .save-system-info span{font-size:11px;color:#A99DB8}
 .save-system-info b{font-size:11px;color:#E7E1EF;text-align:right}
 .save-system-info p{margin:2px 0 0;padding-top:10px;border-top:1px solid rgba(192,132,252,.14);font-size:11px;line-height:1.55;color:#A99DB8}
+
+
+/* Respect hidden state for grid-based subpages */
+.statistics-content[hidden],
+.inventory-content[hidden],
+.achievements-content[hidden]{display:none!important}
