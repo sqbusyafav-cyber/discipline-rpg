@@ -409,8 +409,8 @@ function activeQuestObjectives(quest,record){
 function questObjectiveProgress(quest,record){
  const objectives=activeQuestObjectives(quest,record);
  return objectives.map((objective,index)=>{
-  const saved=record.objectiveProgress?.[index]||0;
   const target=Math.max(1,Number(objective.target)||1);
+  const saved=objective.kind==="stat_threshold"&&Number(player.stats[objective.stat]||0)>=target?target:(record.objectiveProgress?.[index]||0);
   return {objective,index,current:Math.min(target,Math.max(0,Number(saved)||0)),target,done:(Number(saved)||0)>=target};
  });
 }
