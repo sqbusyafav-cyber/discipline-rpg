@@ -352,14 +352,14 @@ function renderTasks(period="daily"){
  list.querySelectorAll("[data-details]").forEach(b=>b.addEventListener("click",()=>openTaskDetails(b.dataset.details,period)));
 }
 const questCatalog=[
- {id:"q-ordinary-first-step",type:"ordinary",title:"Первый рубеж",description:"Сделай первые последовательные шаги: выполни три ежедневных задания, одно из которых должно развивать дисциплину.",difficulty:"medium",rarity:"Обычный",stat:"discipline",secondary:"intelligence",rewardLabel:"XP · SP · возможная находка",requirement:"Доступен с 1 уровня",objectives:[
+ {id:"q-ordinary-first-step",type:"ordinary",title:"Первый рубеж",description:"Сделай первые последовательные шаги: выполни три ежедневных задания, одно из которых должно развивать дисциплину.",difficulty:"medium",rarity:"Обычный",stat:"discipline",secondary:"intelligence",rewardLabel:"XP · SP · монеты · добыча",requirement:"Доступен с 1 уровня",objectives:[
   {kind:"period_task_count",period:"daily",target:3,label:"Выполни 3 ежедневных задания"},
   {kind:"period_task_count",period:"daily",stat:"discipline",target:1,label:"Выполни хотя бы 1 ежедневное задание на дисциплину"}
  ]},
- {id:"q-special-inner-strength",type:"special",title:"Проверка характера",description:"Докажи стойкость: выполни два сложных или более трудных задания, направленных на развитие силы.",difficulty:"hard",rarity:"Редкий",stat:"strength",secondary:"discipline",rewardLabel:"XP · SP · редкая награда",requirement:"Сила не ниже 3.0",objectives:[
+ {id:"q-special-inner-strength",type:"special",title:"Проверка характера",description:"Докажи стойкость: выполни два сложных или более трудных задания, направленных на развитие силы.",difficulty:"hard",rarity:"Редкий",stat:"strength",secondary:"discipline",rewardLabel:"XP · SP · монеты · добыча",requirement:"Сила не ниже 3.0",objectives:[
   {kind:"task_count",stat:"strength",minDifficulty:"hard",target:2,label:"Выполни 2 сложных (или выше) задания на силу"}
  ]},
- {id:"q-chain-path",type:"chain",title:"Путь становления",description:"Пройди три последовательные главы: начни с ежедневных усилий, затем выполни задания разных периодов и заверши путь развитием интеллекта.",difficulty:"medium",rarity:"Особая",stat:"intelligence",secondary:"discipline",rewardLabel:"Награды за этапы цепочки",requirement:"Главы открываются последовательно",stages:[
+ {id:"q-chain-path",type:"chain",title:"Путь становления",description:"Пройди три последовательные главы: начни с ежедневных усилий, затем выполни задания разных периодов и заверши путь развитием интеллекта.",difficulty:"medium",rarity:"Особая",stat:"intelligence",secondary:"discipline",rewardLabel:"Награды за главы · финальная добыча",requirement:"Главы открываются последовательно",stages:[
   {title:"Глава I · Первые шаги",objectives:[
    {kind:"period_task_count",period:"daily",target:2,label:"Выполни 2 ежедневных задания"}
   ]},
@@ -372,7 +372,7 @@ const questCatalog=[
    {kind:"stat_threshold",stat:"intelligence",target:3,label:"Развей интеллект до 3.0"}
   ]}
  ]},
- {id:"q-trial-awakening",type:"trial",title:"Испытание пробуждения",description:"Комплексное испытание четырёх направлений. Докажи, что развиваешь не одну характеристику, а весь свой потенциал.",difficulty:"veryhard",rarity:"Эпическая",stat:"energy",secondary:"strength",rewardLabel:"XP · SP · особая добыча",requirement:"Все четыре характеристики не ниже 3.0",objectives:[
+ {id:"q-trial-awakening",type:"trial",title:"Испытание пробуждения",description:"Комплексное испытание четырёх направлений. Докажи, что развиваешь не одну характеристику, а весь свой потенциал.",difficulty:"veryhard",rarity:"Эпическая",stat:"energy",secondary:"strength",rewardLabel:"XP · SP · монеты · добыча",requirement:"Все четыре характеристики не ниже 3.0",objectives:[
   {kind:"task_count",stat:"strength",minDifficulty:"hard",target:1,label:"Выполни 1 сложное (или выше) задание на силу"},
   {kind:"task_count",stat:"intelligence",minDifficulty:"hard",target:1,label:"Выполни 1 сложное (или выше) задание на интеллект"},
   {kind:"task_count",stat:"discipline",minDifficulty:"hard",target:1,label:"Выполни 1 сложное (или выше) задание на дисциплину"},
