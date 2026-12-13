@@ -3,7 +3,7 @@
 const tg=window.Telegram?.WebApp;
 if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#09090D");tg.setBackgroundColor("#09090D")}catch(_){}}
 const KEY="discipline-rpg-player-v2";
-const initial={schemaVersion:2,profile:{displayName:"Путник Бездны",title:"Новичок"},progression:{level:1,totalXp:0,currentLevelXp:0,reserveStatPoints:0},history:[],stats:{strength:1,intelligence:1,discipline:1,energy:1},statPointsEarned:{strength:0,intelligence:0,discipline:0,energy:0},currency:{coins:0},inventory:{items:[]},achievements:[],tasks:{dailyDate:"",weeklyKey:"",monthlyKey:"",daily:[],weekly:[],monthly:[]},quests:[],settings:{reducedMotion:false,permanentHabits:[],focus:"balanced",recentDailyTaskIds:[]}};
+const initial={schemaVersion:2,profile:{displayName:"Путник Бездны",title:"Новичок"},progression:{level:1,totalXp:0,currentLevelXp:0,reserveStatPoints:0},history:[],stats:{strength:1,intelligence:1,discipline:1,energy:1},statPointsEarned:{strength:0,intelligence:0,discipline:0,energy:0},currency:{coins:0},inventory:{items:[],equipped:{helmet:null,armor:null,accessory:null,effect:null}},achievements:[],tasks:{dailyDate:"",weeklyKey:"",monthlyKey:"",daily:[],weekly:[],monthly:[]},quests:[],settings:{reducedMotion:false,permanentHabits:[],focus:"balanced",recentDailyTaskIds:[]}};
 const taskPool={
 daily:[
 {id:"d-strength-1",title:"Разбуди силу",description:"Выполни короткую физическую тренировку по своему уровню.",stat:"strength",secondary:"discipline",difficulty:"easy",kind:"СИЛА"},
@@ -86,6 +86,7 @@ function load(){
   p.currency={...initial.currency,...v.currency};
   p.inventory={...initial.inventory,...v.inventory};
   p.inventory.items=Array.isArray(p.inventory.items)?p.inventory.items:[];
+  p.inventory.equipped={...initial.inventory.equipped,...(v.inventory?.equipped||{})};
   p.achievements=Array.isArray(p.achievements)?p.achievements:[];
   p.tasks={...initial.tasks,...v.tasks};
   p.quests=Array.isArray(v.quests)?v.quests:[];
@@ -103,7 +104,7 @@ window.addEventListener("pagehide",save);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")save()});
 const screens=[...document.querySelectorAll("[data-screen]")],nav=[...document.querySelectorAll("[data-nav]")];
 const titles={inventory:"Инвентарь",shop:"Магазин",achievements:"Достижения",statistics:"Статистика",profile:"Профиль",settings:"Настройки"};
-function show(name){screens.forEach(s=>s.classList.toggle("is-active",s.dataset.screen===name));nav.forEach(n=>n.classList.toggle("is-active",n.dataset.nav===name));const sub=document.getElementById("subpage-view");if(sub)sub.hidden=true;window.scrollTo({top:0,behavior:"smooth"})}
+function show(name){screens.forEach(s=>s.classList.toggle("is-active",s.dataset.screen===name));nav.forEach(n=>n.classList.toggle("is-active",n.dataset.nav===name));const sub=document.getElementById("subpage-view");if(sub)sub.hidden=true;if(name==="character")renderCharacter();window.scrollTo({top:0,behavior:"smooth"})}
 nav.forEach(n=>n.addEventListener("click",()=>show(n.dataset.nav)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.go)));
 document.querySelectorAll("[data-task-period]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-task-period]").forEach(x=>x.classList.toggle("is-selected",x===b));renderTasks(b.dataset.taskPeriod)}));
@@ -680,12 +681,51 @@ function renderAchievements(){
  document.getElementById("achievement-category-filter")?.addEventListener("change",event=>{activeAchievementCategory=event.target.value;renderAchievements()});
  document.getElementById("achievement-rarity-filter")?.addEventListener("change",event=>{activeAchievementRarity=event.target.value;renderAchievements()});
 }
+let activeInventoryTab="collection";
+const equipmentSlots={helmet:"Шлем",armor:"Броня",accessory:"Аксессуар",effect:"Визуальный эффект"};
 function renderInventory(){
  const root=document.getElementById("inventory-content");if(!root)return;
  const items=player.inventory.items||[];
- if(!items.length){root.innerHTML='<div class="empty-panel"><span class="empty-glyph">✧</span><b>Коллекция пока пуста</b><p>Находки из завершённых квестов появятся здесь.</p></div>';return}
- const counts={};items.forEach(item=>counts[item.rarity]=(counts[item.rarity]||0)+1);
- root.innerHTML='<div class="inventory-summary"><b>Предметов коллекции: '+items.length+'</b><span>'+questRarityOrder.map(rarity=>(counts[rarity]?escapeHTML(rarity)+': '+counts[rarity]:'')).filter(Boolean).join(' · ')+'</span></div><div class="inventory-list">'+items.slice().reverse().map(item=>'<article class="inventory-item rarity-'+questRarityOrder.indexOf(item.rarity)+'"><div><span class="inventory-rarity">'+escapeHTML(item.rarity)+'</span><h3>'+escapeHTML(item.name)+'</h3><p>Получено за квест «'+escapeHTML(item.sourceQuestTitle||"Квест")+'»</p></div><span class="inventory-item-mark">✦</span></article>').join("")+'</div>';
+ const groups={
+  equipment:items.filter(item=>item.type==="equipment"),
+  consumables:items.filter(item=>item.type==="consumable"),
+  collection:items.filter(item=>!["equipment","consumable"].includes(item.type))
+ };
+ const tabs=[["equipment","Экипировка"],["consumables","Расходники"],["collection","Коллекция"]];
+ const current=groups[activeInventoryTab]||groups.collection;
+ const counts={};groups.collection.forEach(item=>counts[item.rarity]=(counts[item.rarity]||0)+1);
+ const summary=activeInventoryTab==="collection"
+  ?'<span>'+questRarityOrder.map(rarity=>(counts[rarity]?escapeHTML(rarity)+': '+counts[rarity]:'')).filter(Boolean).join(' · ')+'</span>'
+  :'<span>Предметы появятся здесь по мере получения.</span>';
+ const content=current.length
+  ?'<div class="inventory-list">'+current.slice().reverse().map(item=>{
+    const slotLabel=item.slot&&equipmentSlots[item.slot]?equipmentSlots[item.slot]:"Экипировка";
+    const equipped=activeInventoryTab==="equipment"&&player.inventory.equipped?.[item.slot]===item.instanceId;
+    const action=activeInventoryTab==="equipment"&&equipmentSlots[item.slot]
+      ?'<button class="inventory-equip-action" type="button" data-equip-item="'+escapeHTML(item.instanceId)+'">'+(equipped?"Надето":"Надеть")+'</button>'
+      :"";
+    return '<article class="inventory-item rarity-'+questRarityOrder.indexOf(item.rarity)+'"><div><span class="inventory-rarity">'+escapeHTML(item.rarity||"Обычный")+'</span><h3>'+escapeHTML(item.name||"Предмет")+'</h3><p>'+(activeInventoryTab==="equipment"?escapeHTML(slotLabel):activeInventoryTab==="consumables"?"Расходуемый предмет":'Получено за квест «'+escapeHTML(item.sourceQuestTitle||"Квест")+'»')+'</p></div><div class="inventory-item-actions"><span class="inventory-item-mark">✦</span>'+action+'</div></article>';
+   }).join("")+'</div>'
+  :'<div class="empty-panel"><span class="empty-glyph">✧</span><b>'+(activeInventoryTab==="equipment"?"Экипировки пока нет":activeInventoryTab==="consumables"?"Расходников пока нет":"Коллекция пока пуста")+'</b><p>'+(activeInventoryTab==="collection"?"Находки из завершённых квестов появятся здесь.":activeInventoryTab==="equipment"?"Полученную экипировку можно будет надеть на персонажа.":"Расходуемые предметы будут отображаться в этом разделе.")+'</p></div>';
+ root.innerHTML='<div class="inventory-summary"><b>Предметов: '+items.length+'</b>'+summary+'</div><div class="inventory-tabs">'+tabs.map(([id,label])=>'<button type="button" class="inventory-tab '+(activeInventoryTab===id?"is-selected":"")+'" data-inventory-tab="'+id+'">'+label+' <small>'+groups[id].length+'</small></button>').join("")+'</div>'+content;
+ root.querySelectorAll("[data-inventory-tab]").forEach(button=>button.addEventListener("click",()=>{activeInventoryTab=button.dataset.inventoryTab;renderInventory()}));
+ root.querySelectorAll("[data-equip-item]").forEach(button=>button.addEventListener("click",()=>{
+  const item=player.inventory.items.find(entry=>entry.instanceId===button.dataset.equipItem);
+  if(!item||item.type!=="equipment"||!equipmentSlots[item.slot])return;
+  player.inventory.equipped[item.slot]=item.instanceId;
+  save();renderInventory();renderCharacter();
+  toast("Экипировка обновлена");
+ }));
+}
+function renderCharacter(){
+ const level=document.getElementById("character-level");if(level)level.textContent="Уровень "+player.progression.level;
+ const title=document.getElementById("character-title");if(title)title.textContent=player.profile.title||"Путник Бездны";
+ const statRoot=document.getElementById("character-stats");if(statRoot)statRoot.querySelectorAll("[data-character-stat]").forEach(node=>{const key=node.dataset.characterStat;node.textContent=(Number(player.stats[key])||0).toFixed(1)});
+ Object.entries(equipmentSlots).forEach(([slot,label])=>{
+  const node=document.querySelector('[data-equipment-slot="'+slot+'"] small');if(!node)return;
+  const item=player.inventory.items.find(entry=>entry.instanceId===player.inventory.equipped?.[slot]);
+  node.textContent=item?item.name:"Пусто";
+ });
 }
 function finishQuest(id){
  const quest=questCatalog.find(q=>q.id===id);
