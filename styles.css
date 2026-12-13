@@ -100,6 +100,7 @@ body.modal-open{overflow:hidden}
 .quest-card p{font-size:10px;line-height:1.55;color:var(--muted);margin:0}
 .quest-meta{display:flex;flex-wrap:wrap;gap:6px;margin:11px 0}
 .quest-meta span{font-size:8px;padding:5px 7px;background:#281a36;border:1px solid #49315f;color:#e5ccff}
+.quest-card-progress{margin:10px 0 12px}.quest-card-progress-label{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:8px;color:var(--muted)}.quest-card-progress-label b{color:#e7e1ef;font-weight:600}
 .quest-action{width:100%;padding:10px;border:1px solid var(--purple);background:#39224f;color:#fff;font-size:10px}
 .quest-action:disabled{opacity:.55}
 .quest-empty{padding:20px 12px;text-align:center;border:1px dashed var(--line);font-size:10px;line-height:1.6;color:var(--muted)}
