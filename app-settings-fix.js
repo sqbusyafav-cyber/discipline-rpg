@@ -3,7 +3,7 @@
 const tg=window.Telegram?.WebApp;
 if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#09090D");tg.setBackgroundColor("#09090D")}catch(_){}}
 const KEY="discipline-rpg-player-v2";
-const initial={schemaVersion:2,profile:{displayName:"Путник Бездны",title:"Новичок"},progression:{level:1,totalXp:0,currentLevelXp:0,reserveStatPoints:0},history:[],stats:{strength:1,intelligence:1,discipline:1,energy:1},statPointsEarned:{strength:0,intelligence:0,discipline:0,energy:0},currency:{coins:0},inventory:{items:[]},tasks:{dailyDate:"",weeklyKey:"",monthlyKey:"",daily:[],weekly:[],monthly:[]},quests:[],settings:{reducedMotion:false,permanentHabits:[],focus:"balanced",recentDailyTaskIds:[]}};
+const initial={schemaVersion:2,profile:{displayName:"Путник Бездны",title:"Новичок"},progression:{level:1,totalXp:0,currentLevelXp:0,reserveStatPoints:0},history:[],stats:{strength:1,intelligence:1,discipline:1,energy:1},statPointsEarned:{strength:0,intelligence:0,discipline:0,energy:0},currency:{coins:0},inventory:{items:[]},achievements:[],tasks:{dailyDate:"",weeklyKey:"",monthlyKey:"",daily:[],weekly:[],monthly:[]},quests:[],settings:{reducedMotion:false,permanentHabits:[],focus:"balanced",recentDailyTaskIds:[]}};
 const taskPool={
 daily:[
 {id:"d-strength-1",title:"Разбуди силу",description:"Выполни короткую физическую тренировку по своему уровню.",stat:"strength",secondary:"discipline",difficulty:"easy",kind:"СИЛА"},
@@ -86,6 +86,7 @@ function load(){
   p.currency={...initial.currency,...v.currency};
   p.inventory={...initial.inventory,...v.inventory};
   p.inventory.items=Array.isArray(p.inventory.items)?p.inventory.items:[];
+  p.achievements=Array.isArray(p.achievements)?p.achievements:[];
   p.tasks={...initial.tasks,...v.tasks};
   p.quests=Array.isArray(v.quests)?v.quests:[];
   p.history=Array.isArray(v.history)?v.history:[];
@@ -124,7 +125,9 @@ document.querySelectorAll("[data-subpage]").forEach(b=>b.addEventListener("click
  const settingsTools=document.getElementById("settings-tools");
  const genericEmpty=document.getElementById("generic-subpage-empty");
  if(settingsTools)settingsTools.hidden=b.dataset.subpage!=="settings";
- if(genericEmpty)genericEmpty.hidden=b.dataset.subpage==="settings"||b.dataset.subpage==="statistics"||b.dataset.subpage==="inventory";
+ if(genericEmpty)genericEmpty.hidden=b.dataset.subpage==="settings"||b.dataset.subpage==="statistics"||b.dataset.subpage==="inventory"||b.dataset.subpage==="achievements";
+ const achievementsContent=document.getElementById("achievements-content");if(achievementsContent)achievementsContent.hidden=b.dataset.subpage!=="achievements";
+ if(b.dataset.subpage==="achievements"){updateAchievements();renderAchievements();}
  const inventoryContent=document.getElementById("inventory-content");if(inventoryContent)inventoryContent.hidden=b.dataset.subpage!=="inventory";
  if(b.dataset.subpage==="inventory")renderInventory();
  const statsContent=document.getElementById("statistics-content");if(statsContent)statsContent.hidden=b.dataset.subpage!=="statistics";
@@ -278,6 +281,7 @@ function completeTask(id,period){
  task.completed=true;
  const reward=awardTask(task,period);
  updateQuestProgress({type:"task_completed",stat:task.stat,secondaryStat:task.secondary,period,difficulty:task.difficulty,taskId:task.id});
+ updateAchievements();
  task.reward={...reward,completedAt:new Date().toISOString()};
  save();
  renderTasks(period);renderPlayer();renderQuests();
@@ -565,6 +569,108 @@ function renderQuestRewardSummary(quest,record,status){
  const config=questRewardConfig[quest.difficulty]||questRewardConfig.medium;
  return '<div class="task-detail-block"><span class="task-detail-label">ГАРАНТИРОВАННАЯ НАГРАДА</span><div class="task-detail-rewards"><span>+'+config.xp+' XP</span><span>+'+config.sp+' SP</span><span>+'+config.coins+' монет</span><span>Дополнительные выпадения: '+config.drops+'</span></div><p>Редкость каждой находки определяется сложностью квеста, типом и уровнем персонажа.</p></div>';
 }
+
+const achievementCategories=[
+ {id:"progress",name:"Прогресс"},
+ {id:"characteristics",name:"Характеристики"},
+ {id:"discipline",name:"Дисциплина"},
+ {id:"trials",name:"Испытания"},
+ {id:"collection",name:"Коллекция"},
+ {id:"hidden",name:"Скрытые"}
+];
+const achievementRarities=["Обычное","Редкое","Сверхредкое","Эпическое","Мифическое","Легендарное"];
+const achievementCatalog=[];
+function addAchievement(def){achievementCatalog.push(def)}
+function addMilestoneSeries(id,category,title,description,targets,rarities,rewardLabel){
+ addAchievement({id,category,title,description,rarity:rarities[0],hidden:false,stages:targets.map((target,index)=>({id:id+"-"+target,target,rarity:rarities[index]||rarities[rarities.length-1],rewardLabel}))});
+}
+addMilestoneSeries("tasks-total","progress","Путь действий","Общее количество выполненных заданий.",[10,50,100,500,1000],achievementRarities, "XP · монеты · особая награда");
+[5,10,20,30,40,50,60,70,80,90,100].forEach((level,index)=>addAchievement({id:"level-"+level,category:"progress",title:"Уровень "+level,description:"Достигни "+level+" уровня персонажа.",target:level,metric:"level",rarity:level>=100?"Легендарное":level>=70?"Мифическое":level>=40?"Эпическое":level>=20?"Сверхредкое":level>=10?"Редкое":"Обычное",hidden:false,rewardLabel:"XP · титул"}));
+const statAchievementNames={strength:"Несокрушимая сила",intelligence:"Острый разум",discipline:"Железная воля",energy:"Неиссякаемая энергия"};
+Object.entries(statAchievementNames).forEach(([stat,title])=>addMilestoneSeries("stat-"+stat,"characteristics",title,"Развей характеристику «"+statNames[stat]+"» до указанных значений.",[3,5,10,15,20],achievementRarities,"XP · титул · особая награда"));
+addMilestoneSeries("discipline-tasks","discipline","Стальная дисциплина","Количество выполненных заданий, направленных на дисциплину.",[10,50,100,500],achievementRarities,"XP · монеты · титул");
+addMilestoneSeries("trials-completed","trials","Закалённый испытаниями","Количество завершённых квестов типа «Испытание».",[1,5,10],["Редкое","Эпическое","Легендарное"],"XP · редкий предмет · титул");
+addMilestoneSeries("collection-items","collection","Собиратель","Количество предметов в коллекции.",[1,10,25,50],achievementRarities,"Редкие предметы · косметика");
+addAchievement({id:"hidden-mythic",category:"hidden",title:"Красная звезда",description:"Обнаружь мифическую реликвию.",metric:"mythic",rarity:"Мифическое",hidden:true,rewardLabel:"Уникальная косметика"});
+addAchievement({id:"hidden-legendary",category:"hidden",title:"Прикосновение легенды",description:"Найди легендарную реликвию.",metric:"legendary",rarity:"Легендарное",hidden:true,rewardLabel:"Особая награда"});
+addAchievement({id:"hidden-trials",category:"hidden",title:"За гранью возможного",description:"Заверши десять испытаний.",metric:"hiddenTrials",target:10,rarity:"Легендарное",hidden:true,rewardLabel:"Уникальный титул"});
+function achievementMetric(def){
+ const events=Array.isArray(player.history)?player.history:[];
+ const taskEvents=events.filter(event=>event.type==="task_completed");
+ if(def.metric==="level")return player.progression.level;
+ if(def.metric==="mythic")return (player.inventory.items||[]).some(item=>item.rarity==="Мифический")?1:0;
+ if(def.metric==="legendary")return (player.inventory.items||[]).some(item=>item.rarity==="Легендарный")?1:0;
+ if(def.metric==="hiddenTrials")return player.quests.filter(q=>q.type==="trial"&&q.status==="completed").length;
+ return 0;
+}
+function achievementProgress(def){
+ const events=Array.isArray(player.history)?player.history:[];
+ const taskEvents=events.filter(event=>event.type==="task_completed");
+ if(def.id==="tasks-total")return taskEvents.length;
+ if(def.id.startsWith("level-"))return player.progression.level;
+ if(def.id.startsWith("stat-")){
+  const stat=def.id.slice(5);
+  return Number(player.stats[stat])||0;
+ }
+ if(def.id==="discipline-tasks")return taskEvents.filter(event=>event.primaryStat==="discipline").length;
+ if(def.id==="trials-completed")return player.quests.filter(q=>q.type==="trial"&&q.status==="completed").length;
+ if(def.id==="collection-items")return (player.inventory.items||[]).length;
+ return achievementMetric(def);
+}
+function achievementStageRecords(def){
+ const unlocked=new Set(player.achievements||[]);
+ return (def.stages||[]).map(stage=>({...stage,unlocked:unlocked.has(stage.id)}));
+}
+function updateAchievements(){
+ const unlocked=new Set(player.achievements||[]);
+ const newly=[];
+ achievementCatalog.forEach(def=>{
+  const value=achievementProgress(def);
+  if(def.stages){
+   def.stages.forEach(stage=>{if(value>=stage.target&&!unlocked.has(stage.id)){unlocked.add(stage.id);newly.push({id:stage.id,title:def.title,rarity:stage.rarity,rewardLabel:stage.rewardLabel})}});
+  }else if(value>=(def.target||1)&&!unlocked.has(def.id)){
+   unlocked.add(def.id);newly.push({id:def.id,title:def.title,rarity:def.rarity,rewardLabel:def.rewardLabel});
+  }
+ });
+ player.achievements=[...unlocked];
+ if(newly.length){
+  newly.forEach(item=>player.history.push({type:"achievement_unlocked",achievementId:item.id,title:item.title,rarity:item.rarity,at:new Date().toISOString()}));
+  save();
+  const first=newly[0];
+  toast("Достижение открыто: "+first.title+" · "+first.rarity+(newly.length>1?" (ещё "+(newly.length-1)+")":""));
+ }
+ return newly;
+}
+let activeAchievementCategory="all",activeAchievementRarity="all",showLockedHidden=false;
+function renderAchievements(){
+ const root=document.getElementById("achievements-content");if(!root)return;
+ const unlocked=new Set(player.achievements||[]);
+ const entries=[];
+ achievementCatalog.forEach(def=>{
+  if(def.stages){
+   const value=achievementProgress(def);
+   def.stages.forEach(stage=>entries.push({id:stage.id,parent:def,title:def.title,description:def.description,rarity:stage.rarity,rewardLabel:stage.rewardLabel,progress:value,target:stage.target,unlocked:unlocked.has(stage.id),hidden:false,category:def.category}));
+  }else{
+   const value=achievementProgress(def);
+   const isUnlocked=unlocked.has(def.id);
+   if(def.hidden&&!isUnlocked&&!showLockedHidden)return;
+   entries.push({...def,progress:value,target:def.target||1,unlocked:isUnlocked,category:def.category});
+  }
+ });
+ const visible=entries.filter(item=>(activeAchievementCategory==="all"||item.category===activeAchievementCategory)&&(activeAchievementRarity==="all"||item.rarity===activeAchievementRarity));
+ const count=unlocked.size;
+ const categoryOptions=[{id:"all",name:"Все категории"},...achievementCategories];
+ const rarityOptions=[{id:"all",name:"Любая редкость"},...achievementRarities.map(name=>({id:name,name}))];
+ root.innerHTML='<div class="achievement-summary"><b>Открыто достижений: '+count+'</b><span>Показывается прогресс всех доступных ступеней.</span></div>'+
+  '<div class="achievement-filters"><label>Категория<select id="achievement-category-filter">'+categoryOptions.map(item=>'<option value="'+item.id+'" '+(activeAchievementCategory===item.id?"selected":"")+'>'+item.name+'</option>').join("")+'</select></label><label>Редкость<select id="achievement-rarity-filter">'+rarityOptions.map(item=>'<option value="'+item.id+'" '+(activeAchievementRarity===item.id?"selected":"")+'>'+item.name+'</option>').join("")+'</select></label></div>'+
+  '<div class="achievement-list">'+(visible.length?visible.map(item=>{
+   const hiddenUnknown=item.hidden&&!item.unlocked;
+   const percent=Math.min(100,item.target?item.progress/item.target*100:0);
+   return '<article class="achievement-card rarity-'+achievementRarities.indexOf(item.rarity)+(item.unlocked?" is-unlocked":"")+'"><div class="achievement-card-top"><span>'+escapeHTML(item.rarity)+'</span><span>'+(item.unlocked?"ОТКРЫТО":"ЗАКРЫТО")+'</span></div><h3>'+(hiddenUnknown?"Неизвестное достижение":escapeHTML(item.title))+'</h3><p>'+(hiddenUnknown?"Условия открытия скрыты.":escapeHTML(item.description))+'</p><div class="achievement-progress"><i style="width:'+percent+'%"></i></div><div class="achievement-card-bottom"><span>'+(hiddenUnknown?"???":item.unlocked?"Выполнено":Math.min(item.progress,item.target)+" / "+item.target)+'</span><small>'+(hiddenUnknown?"Скрыто": "Награда: "+escapeHTML(item.rewardLabel||"Особая награда"))+'</small></div></article>';
+  }).join(""):'<div class="empty-panel"><b>Здесь пока пусто</b><p>Для выбранных фильтров достижений нет.</p></div>')+'</div>';
+ document.getElementById("achievement-category-filter")?.addEventListener("change",event=>{activeAchievementCategory=event.target.value;renderAchievements()});
+ document.getElementById("achievement-rarity-filter")?.addEventListener("change",event=>{activeAchievementRarity=event.target.value;renderAchievements()});
+}
 function renderInventory(){
  const root=document.getElementById("inventory-content");if(!root)return;
  const items=player.inventory.items||[];
@@ -587,6 +693,7 @@ function finishQuest(id){
   const currentStage=Math.max(0,Number(record.stageIndex)||0);
   if(currentStage<quest.stages.length-1){
    const stageReward=awardQuestReward(quest,record,{chainStage:true,stageIndex:currentStage,finalStage:false});
+   updateAchievements();
    record.stageIndex=currentStage+1;
    record.objectiveProgress={};
    record.progress=0;
@@ -600,6 +707,7 @@ function finishQuest(id){
  const finalReward=Array.isArray(quest.stages)&&quest.stages.length
   ?awardQuestReward(quest,record,{chainStage:true,stageIndex:Math.max(0,Number(record.stageIndex)||0),finalStage:true})
   :awardQuestReward(quest,record);
+ updateAchievements();
  const completedAt=new Date().toISOString();
  record.status="completed";
  record.completedAt=completedAt;
@@ -749,6 +857,7 @@ document.getElementById("backup-export")?.addEventListener("click",exportBackup)
 document.getElementById("backup-import-trigger")?.addEventListener("click",()=>document.getElementById("backup-import-file").click());
 document.getElementById("backup-import-file")?.addEventListener("change",e=>{importBackup(e.target.files?.[0]);e.target.value=""});
 ensureDaily();
+updateAchievements();
 renderHabitPicker();
 renderTasks();
 renderQuests();
