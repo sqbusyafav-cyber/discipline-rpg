@@ -124,16 +124,21 @@ document.querySelectorAll("[data-quest-status]").forEach(b=>b.addEventListener("
 const sub=document.getElementById("subpage-view");
 document.querySelectorAll("[data-subpage]").forEach(b=>b.addEventListener("click",()=>{
  document.getElementById("subpage-title").textContent=titles[b.dataset.subpage]||"Раздел";
+ const activeSubpage=b.dataset.subpage;
  const settingsTools=document.getElementById("settings-tools");
  const genericEmpty=document.getElementById("generic-subpage-empty");
- if(settingsTools)settingsTools.hidden=b.dataset.subpage!=="settings";
- if(genericEmpty)genericEmpty.hidden=b.dataset.subpage==="settings"||b.dataset.subpage==="statistics"||b.dataset.subpage==="inventory"||b.dataset.subpage==="achievements";
- const achievementsContent=document.getElementById("achievements-content");if(achievementsContent)achievementsContent.hidden=b.dataset.subpage!=="achievements";
- if(b.dataset.subpage==="achievements"){updateAchievements();renderAchievements();}
- const inventoryContent=document.getElementById("inventory-content");if(inventoryContent)inventoryContent.hidden=b.dataset.subpage!=="inventory";
- if(b.dataset.subpage==="inventory")renderInventory();
- const statsContent=document.getElementById("statistics-content");if(statsContent)statsContent.hidden=b.dataset.subpage!=="statistics";
- if(b.dataset.subpage==="statistics")renderStatistics();
+ const achievementsContent=document.getElementById("achievements-content");
+ const inventoryContent=document.getElementById("inventory-content");
+ const statsContent=document.getElementById("statistics-content");
+ // Explicit display state prevents grid/flex CSS from exposing inactive subpages.
+ if(settingsTools){const active=activeSubpage==="settings";settingsTools.hidden=!active;settingsTools.style.display=active?"flex":"none";}
+ if(genericEmpty){const active=!["settings","statistics","inventory","achievements"].includes(activeSubpage);genericEmpty.hidden=!active;genericEmpty.style.display=active?"":"none";}
+ if(achievementsContent){const active=activeSubpage==="achievements";achievementsContent.hidden=!active;achievementsContent.style.display=active?"grid":"none";}
+ if(inventoryContent){const active=activeSubpage==="inventory";inventoryContent.hidden=!active;inventoryContent.style.display=active?"grid":"none";}
+ if(statsContent){const active=activeSubpage==="statistics";statsContent.hidden=!active;statsContent.style.display=active?"grid":"none";}
+ if(activeSubpage==="achievements"){updateAchievements();renderAchievements();}
+ if(activeSubpage==="inventory")renderInventory();
+ if(activeSubpage==="statistics")renderStatistics();
  sub.hidden=false;sub.scrollIntoView({behavior:"smooth",block:"start"})
 }));
 document.getElementById("subpage-back").addEventListener("click",()=>sub.hidden=true);
@@ -659,6 +664,9 @@ function renderAchievements(){
   }
  });
  const visible=entries.filter(item=>(activeAchievementCategory==="all"||item.category===activeAchievementCategory)&&(activeAchievementRarity==="all"||item.rarity===activeAchievementRarity));
+ // Group achievements by rarity, from legendary down to ordinary; keep catalog order within each rarity.
+ const rarityRank=item=>achievementRarities.indexOf(item.rarity);
+ visible.sort((a,b)=>rarityRank(b)-rarityRank(a));
  const count=unlocked.size;
  const categoryOptions=[{id:"all",name:"Все категории"},...achievementCategories];
  const rarityOptions=[{id:"all",name:"Любая редкость"},...achievementRarities.map(name=>({id:name,name}))];
