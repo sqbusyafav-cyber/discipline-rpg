@@ -347,7 +347,9 @@ function openQuestDetails(id){
  document.getElementById("quest-modal-title").textContent=quest.title;
  const content=document.getElementById("quest-modal-content");
  const lockReason=questLockReason(quest);
-  const stateNote=status==="locked"?lockReason:status==="active"?"Квест находится в активных. После выполнения цели подтверди завершение — запись появится в истории.":status==="completed"?"Квест завершён "+(record?.completedAt?new Date(record.completedAt).toLocaleString("ru-RU"):"")+".":"Ознакомься с описанием перед принятием квеста.";
+ const objectiveState=record&&status==="active"?questObjectiveProgress(quest,record):[];
+ const objectivesReady=!objectiveState.length||objectiveState.every(item=>item.done);
+ const stateNote=status==="locked"?lockReason:status==="active"?(objectiveState.length?(objectivesReady?"Все условия выполнены. Можно завершить квест.":"Выполни все цели квеста, чтобы открыть завершение."):"Квест находится в активных. После выполнения подтверди завершение — запись появится в истории."):status==="completed"?"Квест завершён "+(record?.completedAt?new Date(record.completedAt).toLocaleString("ru-RU"):"")+".":"Ознакомься с описанием перед принятием квеста.";
  content.innerHTML='<div class="task-detail-block"><span class="task-detail-label">ОПИСАНИЕ</span><p>'+escapeHTML(quest.description)+'</p></div>'+
   '<div class="task-detail-block"><span class="task-detail-label">СЛОЖНОСТЬ И РЕДКОСТЬ</span><p>'+escapeHTML(difficultyNames[quest.difficulty])+' · '+escapeHTML(quest.rarity)+'</p></div>'+
   '<div class="task-detail-block"><span class="task-detail-label">ХАРАКТЕРИСТИКИ</span><p>'+escapeHTML(statNames[quest.stat])+' — основная · '+escapeHTML(statNames[quest.secondary])+' — дополнительная</p></div>'+
@@ -371,6 +373,7 @@ function openQuestDetails(id){
  }
  finish.hidden=status!=="active";
  finish.textContent="Подтвердить завершение квеста";
+ finish.disabled=status==="active"&&objectiveState.length>0&&!objectivesReady;
  finish.onclick=()=>finishQuest(activeQuestModalId);
  modal.hidden=false;document.body.classList.add("modal-open");
 }
@@ -420,6 +423,12 @@ function finishQuest(id){
  const quest=questCatalog.find(q=>q.id===id);
  const record=player.quests.find(q=>q.id===id);
  if(!quest||!record||record.status!=="active")return;
+ const objectives=questObjectiveProgress(quest,record);
+ if(objectives.length&&!objectives.every(item=>item.done)){
+  toast("Сначала выполни все цели квеста");
+  openQuestDetails(id);
+  return;
+ }
  if(!window.confirm("Подтвердить, что квест «"+quest.title+"» действительно выполнен?"))return;
  const completedAt=new Date().toISOString();
  record.status="completed";
