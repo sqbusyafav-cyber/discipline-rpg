@@ -193,3 +193,11 @@ body.modal-open{overflow:hidden}
 .achievement-card.rarity-4{border-color:rgba(239,68,68,.65);box-shadow:0 0 12px rgba(239,68,68,.1)}.achievement-card.rarity-4 .achievement-card-top{color:#EF4444}
 .achievement-card.rarity-5{border-color:rgba(234,179,8,.7);box-shadow:0 0 14px rgba(234,179,8,.12)}.achievement-card.rarity-5 .achievement-card-top{color:#EAB308}
 @media(max-width:360px){.achievement-filters{grid-template-columns:1fr}}
+
+
+/* Save and backup status */
+.save-system-info{display:grid;gap:10px;margin:12px 0 16px;padding:14px;border:1px solid rgba(192,132,252,.22);border-radius:13px;background:rgba(36,25,54,.32)}
+.save-system-info>div{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.save-system-info span{font-size:11px;color:#A99DB8}
+.save-system-info b{font-size:11px;color:#E7E1EF;text-align:right}
+.save-system-info p{margin:2px 0 0;padding-top:10px;border-top:1px solid rgba(192,132,252,.14);font-size:11px;line-height:1.55;color:#A99DB8}
