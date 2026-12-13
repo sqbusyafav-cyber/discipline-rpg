@@ -167,3 +167,29 @@ body.modal-open{overflow:hidden}
 .inventory-item.rarity-3{border-color:rgba(168,85,247,.7)}.inventory-item.rarity-3 .inventory-rarity,.inventory-item.rarity-3 .inventory-item-mark{color:#A855F7}
 .inventory-item.rarity-4{border-color:rgba(239,68,68,.75);box-shadow:0 0 14px rgba(239,68,68,.12)}.inventory-item.rarity-4 .inventory-rarity,.inventory-item.rarity-4 .inventory-item-mark{color:#EF4444}
 .inventory-item.rarity-5{border-color:rgba(234,179,8,.8);box-shadow:0 0 16px rgba(234,179,8,.14)}.inventory-item.rarity-5 .inventory-rarity,.inventory-item.rarity-5 .inventory-item-mark{color:#EAB308}
+
+
+/* Achievements */
+.achievements-content{display:grid;gap:14px}
+.achievement-summary{display:grid;gap:5px;padding:14px;border:1px solid rgba(192,132,252,.24);border-radius:14px;background:rgba(36,25,54,.38)}
+.achievement-summary b{font-size:15px}.achievement-summary span{font-size:12px;color:var(--muted,#A99DB8)}
+.achievement-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.achievement-filters label{display:grid;gap:6px;color:var(--muted,#A99DB8);font-size:11px}
+.achievement-filters select{width:100%;min-width:0;padding:10px 8px;border:1px solid rgba(192,132,252,.25);border-radius:10px;background:#15121D;color:#E7E1EF;font:inherit;font-size:12px}
+.achievement-list{display:grid;gap:10px}
+.achievement-card{padding:14px;border:1px solid rgba(163,163,163,.38);border-radius:14px;background:rgba(21,18,29,.9)}
+.achievement-card-top,.achievement-card-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.achievement-card-top{font-size:9px;letter-spacing:.09em;text-transform:uppercase;color:#A3A3A3}
+.achievement-card h3{margin:9px 0 5px;font-size:14px;color:#E7E1EF}
+.achievement-card p{margin:0 0 12px;color:#A99DB8;font-size:11px;line-height:1.5}
+.achievement-progress{height:5px;overflow:hidden;border-radius:10px;background:rgba(255,255,255,.08)}
+.achievement-progress i{display:block;height:100%;border-radius:10px;background:#8B3DDB}
+.achievement-card-bottom{margin-top:8px;font-size:10px;color:#C084FC}
+.achievement-card-bottom small{max-width:62%;text-align:right;color:#A99DB8;font-size:9px;line-height:1.4}
+.achievement-card.is-unlocked{border-color:rgba(192,132,252,.6);background:rgba(36,25,54,.55)}
+.achievement-card.rarity-1{border-color:rgba(59,130,246,.55)}.achievement-card.rarity-1 .achievement-card-top{color:#3B82F6}
+.achievement-card.rarity-2{border-color:rgba(34,197,94,.55)}.achievement-card.rarity-2 .achievement-card-top{color:#22C55E}
+.achievement-card.rarity-3{border-color:rgba(168,85,247,.65)}.achievement-card.rarity-3 .achievement-card-top{color:#A855F7}
+.achievement-card.rarity-4{border-color:rgba(239,68,68,.65);box-shadow:0 0 12px rgba(239,68,68,.1)}.achievement-card.rarity-4 .achievement-card-top{color:#EF4444}
+.achievement-card.rarity-5{border-color:rgba(234,179,8,.7);box-shadow:0 0 14px rgba(234,179,8,.12)}.achievement-card.rarity-5 .achievement-card-top{color:#EAB308}
+@media(max-width:360px){.achievement-filters{grid-template-columns:1fr}}
