@@ -653,7 +653,6 @@ function renderAchievements(){
   }else{
    const value=achievementProgress(def);
    const isUnlocked=unlocked.has(def.id);
-   if(def.hidden&&!isUnlocked&&!showLockedHidden)return;
    entries.push({...def,progress:value,target:def.target||1,unlocked:isUnlocked,category:def.category});
   }
  });
@@ -711,6 +710,7 @@ function finishQuest(id){
  const completedAt=new Date().toISOString();
  record.status="completed";
  record.completedAt=completedAt;
+ updateAchievements();
  player.history.push({type:"quest_completed",questId:quest.id,title:quest.title,questType:quest.type,at:completedAt,totalRewards:record.totalRewards});
  save();
  renderQuests();renderPlayer();renderInventory();
