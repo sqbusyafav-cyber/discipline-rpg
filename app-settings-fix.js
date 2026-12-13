@@ -318,16 +318,38 @@ function renderTasks(period="daily"){
  list.querySelectorAll("[data-details]").forEach(b=>b.addEventListener("click",()=>openTaskDetails(b.dataset.details,period)));
 }
 const questCatalog=[
- {id:"q-ordinary-first-step",type:"ordinary",title:"Первый рубеж",description:"Выбери одну небольшую цель, которую давно откладывал, и доведи её до конкретного результата.",difficulty:"medium",rarity:"Обычный",stat:"discipline",secondary:"intelligence",rewardLabel:"XP · SP · возможная находка",requirement:"Доступен с 1 уровня"},
- {id:"q-special-inner-strength",type:"special",title:"Проверка характера",description:"Выполни личную задачу, требующую заметного усилия и последовательности.",difficulty:"hard",rarity:"Редкий",stat:"strength",secondary:"discipline",rewardLabel:"XP · SP · редкая награда",requirement:"Требует характеристики 3+"},
- {id:"q-chain-path",type:"chain",title:"Путь становления",description:"Начни последовательную цепочку испытаний. Следующая глава откроется после завершения предыдущей.",difficulty:"medium",rarity:"Особая",stat:"intelligence",secondary:"discipline",rewardLabel:"Награды за этапы цепочки",requirement:"Главы открываются последовательно"},
- {id:"q-trial-awakening",type:"trial",title:"Испытание пробуждения",description:"Прими комплексный вызов, объединяющий несколько направлений развития.",difficulty:"veryhard",rarity:"Эпическая",stat:"energy",secondary:"strength",rewardLabel:"XP · SP · особая добыча",requirement:"Открывается по условиям прогресса"}
+ {id:"q-ordinary-first-step",type:"ordinary",title:"Первый рубеж",description:"Сделай первые последовательные шаги: выполни три ежедневных задания, одно из которых должно развивать дисциплину.",difficulty:"medium",rarity:"Обычный",stat:"discipline",secondary:"intelligence",rewardLabel:"XP · SP · возможная находка",requirement:"Доступен с 1 уровня",objectives:[
+  {kind:"period_task_count",period:"daily",target:3,label:"Выполни 3 ежедневных задания"},
+  {kind:"period_task_count",period:"daily",stat:"discipline",target:1,label:"Выполни хотя бы 1 ежедневное задание на дисциплину"}
+ ]},
+ {id:"q-special-inner-strength",type:"special",title:"Проверка характера",description:"Докажи стойкость: выполни два сложных или более трудных задания, направленных на развитие силы.",difficulty:"hard",rarity:"Редкий",stat:"strength",secondary:"discipline",rewardLabel:"XP · SP · редкая награда",requirement:"Сила не ниже 3.0",objectives:[
+  {kind:"task_count",stat:"strength",minDifficulty:"hard",target:2,label:"Выполни 2 сложных (или выше) задания на силу"}
+ ]},
+ {id:"q-chain-path",type:"chain",title:"Путь становления",description:"Пройди три последовательные главы: начни с ежедневных усилий, затем выполни задания разных периодов и заверши путь развитием интеллекта.",difficulty:"medium",rarity:"Особая",stat:"intelligence",secondary:"discipline",rewardLabel:"Награды за этапы цепочки",requirement:"Главы открываются последовательно",stages:[
+  {title:"Глава I · Первые шаги",objectives:[
+   {kind:"period_task_count",period:"daily",target:2,label:"Выполни 2 ежедневных задания"}
+  ]},
+  {title:"Глава II · Постоянство",objectives:[
+   {kind:"period_task_count",period:"weekly",target:1,label:"Выполни 1 еженедельное задание"},
+   {kind:"period_task_count",period:"monthly",target:1,label:"Выполни 1 ежемесячное задание"}
+  ]},
+  {title:"Глава III · Ясность разума",objectives:[
+   {kind:"task_count",stat:"intelligence",target:2,label:"Выполни 2 задания на интеллект"},
+   {kind:"stat_threshold",stat:"intelligence",target:3,label:"Развей интеллект до 3.0"}
+  ]}
+ ]},
+ {id:"q-trial-awakening",type:"trial",title:"Испытание пробуждения",description:"Комплексное испытание четырёх направлений. Докажи, что развиваешь не одну характеристику, а весь свой потенциал.",difficulty:"veryhard",rarity:"Эпическая",stat:"energy",secondary:"strength",rewardLabel:"XP · SP · особая добыча",requirement:"Все четыре характеристики не ниже 3.0",objectives:[
+  {kind:"task_count",stat:"strength",minDifficulty:"hard",target:1,label:"Выполни 1 сложное (или выше) задание на силу"},
+  {kind:"task_count",stat:"intelligence",minDifficulty:"hard",target:1,label:"Выполни 1 сложное (или выше) задание на интеллект"},
+  {kind:"task_count",stat:"discipline",minDifficulty:"hard",target:1,label:"Выполни 1 сложное (или выше) задание на дисциплину"},
+  {kind:"task_count",stat:"energy",minDifficulty:"hard",target:1,label:"Выполни 1 сложное (или выше) задание на энергию"}
+ ]}
 ];
 const questTypeNames={ordinary:"ОБЫЧНЫЙ КВЕСТ",special:"ОСОБЫЙ КВЕСТ",chain:"ЦЕПОЧКА КВЕСТОВ",trial:"ИСПЫТАНИЕ"};
 const questLimits={ordinary:3,special:2,chain:1,trial:1};
 function questLockReason(quest){
  if(quest.type==="special"&&player.stats[quest.stat]<3)return "Нужна характеристика «"+statNames[quest.stat]+"» не ниже 3.0";
- if(quest.type==="trial")return "Испытание пока закрыто: условия открытия будут доступны после настройки системы испытаний.";
+ if(quest.type==="trial"&&["strength","intelligence","discipline","energy"].some(stat=>Number(player.stats[stat]||0)<3))return "Нужно развить все четыре характеристики до 3.0";
  return "";
 }
 function questStatus(id){
@@ -377,26 +399,39 @@ function openQuestDetails(id){
  finish.onclick=()=>finishQuest(activeQuestModalId);
  modal.hidden=false;document.body.classList.add("modal-open");
 }
+function activeQuestObjectives(quest,record){
+ if(Array.isArray(quest.stages)&&quest.stages.length){
+  const stageIndex=Math.min(Math.max(0,Number(record.stageIndex)||0),quest.stages.length-1);
+  return quest.stages[stageIndex].objectives||[];
+ }
+ return Array.isArray(quest.objectives)?quest.objectives:[];
+}
 function questObjectiveProgress(quest,record){
- const objectives=Array.isArray(quest.objectives)?quest.objectives:[];
+ const objectives=activeQuestObjectives(quest,record);
  return objectives.map((objective,index)=>{
   const saved=record.objectiveProgress?.[index]||0;
   const target=Math.max(1,Number(objective.target)||1);
   return {objective,index,current:Math.min(target,Math.max(0,Number(saved)||0)),target,done:(Number(saved)||0)>=target};
  });
 }
+function questDifficultyRank(value){return ({easy:1,medium:2,hard:3,veryhard:4,challenge:5})[value]||0}
 function updateQuestProgress(event){
  if(!event||event.type!=="task_completed")return;
  let changed=false;
  player.quests.filter(record=>record.status==="active").forEach(record=>{
   const quest=questCatalog.find(item=>item.id===record.id);
-  if(!quest||!Array.isArray(quest.objectives)||!quest.objectives.length)return;
+  if(!quest)return;
+  const objectives=activeQuestObjectives(quest,record);
+  if(!objectives.length)return;
   if(!record.objectiveProgress)record.objectiveProgress={};
-  quest.objectives.forEach((objective,index)=>{
+  objectives.forEach((objective,index)=>{
    if(record.objectiveProgress[index]>=objective.target)return;
+   const statMatches=!objective.stat||objective.stat===event.stat;
+   const periodMatches=!objective.period||objective.period===event.period;
+   const difficultyMatches=!objective.minDifficulty||questDifficultyRank(event.difficulty)>=questDifficultyRank(objective.minDifficulty);
    let matches=false;
-   if(objective.kind==="task_count")matches=!objective.stat||objective.stat===event.stat;
-   if(objective.kind==="period_task_count")matches=(!objective.period||objective.period===event.period)&&(!objective.stat||objective.stat===event.stat);
+   if(objective.kind==="task_count")matches=statMatches&&difficultyMatches;
+   if(objective.kind==="period_task_count")matches=periodMatches&&statMatches&&difficultyMatches;
    if(objective.kind==="stat_threshold")matches=Number(player.stats[objective.stat]||0)>=Number(objective.target);
    if(matches&&objective.kind!=="stat_threshold"){
     record.objectiveProgress[index]=Math.min(Number(objective.target)||1,(Number(record.objectiveProgress[index])||0)+1);
@@ -408,13 +443,15 @@ function updateQuestProgress(event){
   });
   const progress=questObjectiveProgress(quest,record);
   record.progress=progress.length?Math.round(progress.filter(item=>item.done).length/progress.length*100):0;
+  if(progress.some(item=>item.done))changed=true;
  });
  if(changed)save();
 }
 function renderQuestObjectiveProgress(quest,record){
  const progress=questObjectiveProgress(quest,record);
  if(!progress.length)return "";
- return '<div class="task-detail-block"><span class="task-detail-label">ПРОГРЕСС ЦЕЛЕЙ</span>'+progress.map(item=>{
+ const stage=Array.isArray(quest.stages)?quest.stages[Math.min(Number(record.stageIndex)||0,quest.stages.length-1)]:null;
+ return '<div class="task-detail-block"><span class="task-detail-label">'+(stage?escapeHTML(stage.title.toUpperCase()):"ПРОГРЕСС ЦЕЛЕЙ")+'</span>'+progress.map(item=>{
   const label=item.objective.label||"Цель квеста";
   return '<p>'+escapeHTML(label)+' · '+item.current+' / '+item.target+'</p><div class="history-breakdown-track"><i style="width:'+(item.current/item.target*100)+'%"></i></div>';
  }).join("")+'</div>';
@@ -429,7 +466,20 @@ function finishQuest(id){
   openQuestDetails(id);
   return;
  }
- if(!window.confirm("Подтвердить, что квест «"+quest.title+"» действительно выполнен?"))return;
+ if(!window.confirm("Подтвердить выполнение текущих условий квеста «"+quest.title+"»?"))return;
+ if(Array.isArray(quest.stages)&&quest.stages.length){
+  const currentStage=Math.max(0,Number(record.stageIndex)||0);
+  if(currentStage<quest.stages.length-1){
+   record.stageIndex=currentStage+1;
+   record.objectiveProgress={};
+   record.progress=0;
+   record.stageCompletedAt=record.stageCompletedAt||[];
+   record.stageCompletedAt[currentStage]=new Date().toISOString();
+   save();renderQuests();openQuestDetails(id);
+   toast("Глава завершена. Открыта следующая глава.");
+   return;
+  }
+ }
  const completedAt=new Date().toISOString();
  record.status="completed";
  record.completedAt=completedAt;
@@ -450,7 +500,7 @@ document.getElementById("quest-modal-accept")?.addEventListener("click",()=>{
  const active=player.quests.filter(q=>q.status==="active");
  const totalLimit=Object.values(questLimits).reduce((a,b)=>a+b,0);
  if(active.length>=totalLimit||active.filter(q=>q.type===quest.type).length>=questLimits[quest.type]){toast("Достигнут лимит активных квестов");return}
- player.quests.push({id:quest.id,type:quest.type,status:"active",acceptedAt:new Date().toISOString(),progress:0});
+ player.quests.push({id:quest.id,type:quest.type,status:"active",acceptedAt:new Date().toISOString(),progress:0,stageIndex:0,objectiveProgress:{}});
  save();closeQuestDetails();renderQuests();toast("Квест добавлен в активные");
 });
 function renderQuests(){
