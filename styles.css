@@ -149,3 +149,21 @@ body.modal-open{overflow:hidden}
 .history-breakdown-row>div:first-child b{color:#c084fc;font-variant-numeric:tabular-nums}
 .history-breakdown-track{height:7px;background:#ffffff0b;border:1px solid #ffffff0b;overflow:hidden}
 .history-breakdown-track i{display:block;height:100%;background:linear-gradient(90deg,#7134ad,#c084fc);box-shadow:0 0 10px #8b3ddb55}
+
+
+/* Quest loot collection */
+.inventory-content{display:grid;gap:14px}
+.inventory-summary{display:grid;gap:6px;padding:14px;border:1px solid rgba(192,132,252,.22);border-radius:14px;background:rgba(36,25,54,.38)}
+.inventory-summary b{font-size:14px;color:var(--text,#E7E1EF)}
+.inventory-summary span{font-size:12px;color:var(--muted,#A99DB8);line-height:1.5}
+.inventory-list{display:grid;gap:10px}
+.inventory-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid rgba(163,163,163,.35);border-radius:13px;background:rgba(21,18,29,.88)}
+.inventory-item h3{margin:5px 0;font-size:14px}
+.inventory-item p{margin:0;color:var(--muted,#A99DB8);font-size:11px;line-height:1.45}
+.inventory-rarity{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#A3A3A3}
+.inventory-item-mark{font-size:22px;color:#A3A3A3;flex:0 0 auto}
+.inventory-item.rarity-1{border-color:rgba(59,130,246,.65)}.inventory-item.rarity-1 .inventory-rarity,.inventory-item.rarity-1 .inventory-item-mark{color:#3B82F6}
+.inventory-item.rarity-2{border-color:rgba(34,197,94,.65)}.inventory-item.rarity-2 .inventory-rarity,.inventory-item.rarity-2 .inventory-item-mark{color:#22C55E}
+.inventory-item.rarity-3{border-color:rgba(168,85,247,.7)}.inventory-item.rarity-3 .inventory-rarity,.inventory-item.rarity-3 .inventory-item-mark{color:#A855F7}
+.inventory-item.rarity-4{border-color:rgba(239,68,68,.75);box-shadow:0 0 14px rgba(239,68,68,.12)}.inventory-item.rarity-4 .inventory-rarity,.inventory-item.rarity-4 .inventory-item-mark{color:#EF4444}
+.inventory-item.rarity-5{border-color:rgba(234,179,8,.8);box-shadow:0 0 16px rgba(234,179,8,.14)}.inventory-item.rarity-5 .inventory-rarity,.inventory-item.rarity-5 .inventory-item-mark{color:#EAB308}
