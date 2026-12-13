@@ -3,7 +3,7 @@
 const tg=window.Telegram?.WebApp;
 if(tg){tg.ready();tg.expand();try{tg.setHeaderColor("#09090D");tg.setBackgroundColor("#09090D")}catch(_){}}
 const KEY="discipline-rpg-player-v2";
-const initial={schemaVersion:2,profile:{displayName:"Путник Бездны",title:"Новичок"},progression:{level:1,totalXp:0,currentLevelXp:0,reserveStatPoints:0},history:[],stats:{strength:1,intelligence:1,discipline:1,energy:1},statPointsEarned:{strength:0,intelligence:0,discipline:0,energy:0},currency:{coins:0},tasks:{dailyDate:"",weeklyKey:"",monthlyKey:"",daily:[],weekly:[],monthly:[]},quests:[],settings:{reducedMotion:false,permanentHabits:[],focus:"balanced",recentDailyTaskIds:[]}};
+const initial={schemaVersion:2,profile:{displayName:"Путник Бездны",title:"Новичок"},progression:{level:1,totalXp:0,currentLevelXp:0,reserveStatPoints:0},history:[],stats:{strength:1,intelligence:1,discipline:1,energy:1},statPointsEarned:{strength:0,intelligence:0,discipline:0,energy:0},currency:{coins:0},inventory:{items:[]},tasks:{dailyDate:"",weeklyKey:"",monthlyKey:"",daily:[],weekly:[],monthly:[]},quests:[],settings:{reducedMotion:false,permanentHabits:[],focus:"balanced",recentDailyTaskIds:[]}};
 const taskPool={
 daily:[
 {id:"d-strength-1",title:"Разбуди силу",description:"Выполни короткую физическую тренировку по своему уровню.",stat:"strength",secondary:"discipline",difficulty:"easy",kind:"СИЛА"},
@@ -43,6 +43,36 @@ const rotatingTaskPool=[
 const xpBase={easy:5,medium:15,hard:25,veryhard:40,challenge:70};
 const spBase={easy:1,medium:2,hard:3,veryhard:5,challenge:8};
 const difficultyNames={easy:"Лёгкое",medium:"Среднее",hard:"Сложное",veryhard:"Очень сложное",challenge:"Испытание"};
+const questRewardConfig={
+ easy:{xp:10,sp:1,coins:10,drops:1},
+ medium:{xp:30,sp:2,coins:20,drops:1},
+ hard:{xp:50,sp:3,coins:35,drops:2},
+ veryhard:{xp:80,sp:5,coins:55,drops:3},
+ challenge:{xp:140,sp:8,coins:80,drops:4}
+};
+const questRarityOrder=["Обычный","Редкий","Сверхредкий","Эпический","Мифический","Легендарный"];
+const questRarityBase=[50,25,12,7,4,2];
+const questRarityItems=[
+ {id:"relic-worn-mark",name:"Потрёпанный знак путника",rarity:"Обычный"},
+ {id:"relic-silver-seal",name:"Серебряная печать",rarity:"Редкий"},
+ {id:"relic-gloom-crystal",name:"Кристалл сумрачной силы",rarity:"Сверхредкий"},
+ {id:"relic-ancient-shard",name:"Осколок древнего артефакта",rarity:"Эпический"},
+ {id:"relic-crimson-heart",name:"Сердце багрового пламени",rarity:"Мифический"},
+ {id:"relic-abyss-relic",name:"Реликвия Бездны",rarity:"Легендарный"}
+];
+const questDifficultyLootMods={
+ easy:[1,1,1,1,1,1],
+ medium:[.98,1.02,1.08,1.12,1.18,1.25],
+ hard:[.92,1.05,1.18,1.35,1.6,1.9],
+ veryhard:[.85,1,1.2,1.5,2,2.6],
+ challenge:[.75,.95,1.25,1.7,2.5,3.5]
+};
+const questTypeLootMods={
+ ordinary:[1,1,1,1,1,1],
+ special:[.95,1,1.1,1.2,1.35,1.5],
+ chain:[1,1.05,1.1,1.15,1.2,1.25],
+ trial:[.9,.98,1.12,1.35,1.75,2.2]
+};
 const statNames={strength:"Сила",intelligence:"Интеллект",discipline:"Дисциплина",energy:"Энергия"};
 function clone(v){return JSON.parse(JSON.stringify(v))}
 function load(){
@@ -54,6 +84,8 @@ function load(){
   p.stats={...initial.stats,...v.stats};
   p.statPointsEarned={...initial.statPointsEarned,...v.statPointsEarned};
   p.currency={...initial.currency,...v.currency};
+  p.inventory={...initial.inventory,...v.inventory};
+  p.inventory.items=Array.isArray(p.inventory.items)?p.inventory.items:[];
   p.tasks={...initial.tasks,...v.tasks};
   p.quests=Array.isArray(v.quests)?v.quests:[];
   p.history=Array.isArray(v.history)?v.history:[];
@@ -376,7 +408,7 @@ function openQuestDetails(id){
   '<div class="task-detail-block"><span class="task-detail-label">СЛОЖНОСТЬ И РЕДКОСТЬ</span><p>'+escapeHTML(difficultyNames[quest.difficulty])+' · '+escapeHTML(quest.rarity)+'</p></div>'+
   '<div class="task-detail-block"><span class="task-detail-label">ХАРАКТЕРИСТИКИ</span><p>'+escapeHTML(statNames[quest.stat])+' — основная · '+escapeHTML(statNames[quest.secondary])+' — дополнительная</p></div>'+
   '<div class="task-detail-block"><span class="task-detail-label">УСЛОВИЯ ДОСТУПА</span><p>'+escapeHTML(quest.requirement)+'</p></div>'+
-  '<div class="task-detail-block"><span class="task-detail-label">КАТЕГОРИИ НАГРАД</span><p>'+escapeHTML(quest.rewardLabel)+'</p></div>'+(record&&status==="active"?renderQuestObjectiveProgress(quest,record):"")+
+  '<div class="task-detail-block"><span class="task-detail-label">КАТЕГОРИИ НАГРАД</span><p>'+escapeHTML(quest.rewardLabel)+'</p></div>'+renderQuestRewardSummary(quest,record,status)+(record&&status==="active"?renderQuestObjectiveProgress(quest,record):"")+
   '<p class="task-detail-note">'+escapeHTML(stateNote)+'</p>';
  const actions=document.getElementById("quest-modal-actions");
  const accept=document.getElementById("quest-modal-accept");
@@ -456,6 +488,88 @@ function renderQuestObjectiveProgress(quest,record){
   return '<p>'+escapeHTML(label)+' · '+item.current+' / '+item.target+'</p><div class="history-breakdown-track"><i style="width:'+(item.current/item.target*100)+'%"></i></div>';
  }).join("")+'</div>';
 }
+function rollQuestLoot(quest){
+ const difficultyMods=questDifficultyLootMods[quest.difficulty]||questDifficultyLootMods.medium;
+ const typeMods=questTypeLootMods[quest.type]||questTypeLootMods.ordinary;
+ const levelFactor=Math.max(0,Math.min(1,(player.progression.level-1)/99));
+ const levelMods=[1,1+.1*levelFactor,1+.2*levelFactor,1+.35*levelFactor,1+.55*levelFactor,1+.8*levelFactor];
+ const weights=questRarityBase.map((base,index)=>base*difficultyMods[index]*typeMods[index]*levelMods[index]);
+ const total=weights.reduce((sum,value)=>sum+value,0);
+ let roll=Math.random()*total;
+ let selected=weights.length-1;
+ for(let i=0;i<weights.length;i++){roll-=weights[i];if(roll<0){selected=i;break}}
+ const template=questRarityItems[selected];
+ return {...template,instanceId:"loot-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8),type:"collection",sourceQuestId:quest.id,sourceQuestTitle:quest.title,obtainedAt:new Date().toISOString()};
+}
+function awardQuestReward(quest,record,options={}){
+ const isChain=Array.isArray(quest.stages)&&quest.stages.length>0;
+ const stageIndex=Number(options.stageIndex)||0;
+ const stageOnly=!!options.chainStage;
+ const config=questRewardConfig[quest.difficulty]||questRewardConfig.medium;
+ const xp=stageOnly?15:config.xp;
+ const sp=stageOnly?1:config.sp;
+ const coins=stageOnly?10:config.coins;
+ const dropCount=stageOnly?(options.finalStage?1:0):config.drops;
+ const primary=Math.round(sp*.8*10)/10,secondary=Math.round(sp*.2*10)/10;
+ player.progression.totalXp+=xp;
+ player.progression.currentLevelXp+=xp;
+ player.stats[quest.stat]=Math.round((Number(player.stats[quest.stat]||0)+primary)*10)/10;
+ player.stats[quest.secondary]=Math.round((Number(player.stats[quest.secondary]||0)+secondary)*10)/10;
+ player.statPointsEarned[quest.stat]=Math.round((Number(player.statPointsEarned[quest.stat]||0)+primary)*10)/10;
+ player.statPointsEarned[quest.secondary]=Math.round((Number(player.statPointsEarned[quest.secondary]||0)+secondary)*10)/10;
+ player.currency.coins=(Number(player.currency.coins)||0)+coins;
+ let levels=0;
+ while(player.progression.level<100&&player.progression.currentLevelXp>=requiredXp(player.progression.level)){
+  player.progression.currentLevelXp-=requiredXp(player.progression.level);
+  player.progression.level++;
+  player.progression.reserveStatPoints=Math.round(((player.progression.reserveStatPoints||0)+2)*10)/10;
+  const allocation=distributeLevelUpPoints(player.progression.reserveStatPoints,player.statPointsEarned);
+  if(allocation){
+   for(const key of Object.keys(player.stats)){
+    player.stats[key]=Math.round((player.stats[key]+allocation[key])*10)/10;
+    player.statPointsEarned[key]=0;
+   }
+   player.progression.reserveStatPoints=0;
+  }
+  levels++;
+ }
+ const drops=[];
+ for(let i=0;i<dropCount;i++){
+  const item=rollQuestLoot(quest);
+  player.inventory.items.push(item);
+  drops.push(item);
+ }
+ const reward={xp,sp,primarySP:primary,secondarySP:secondary,primaryStat:quest.stat,secondaryStat:quest.secondary,coins,drops,levels,at:new Date().toISOString(),stageIndex:stageOnly?stageIndex:null};
+ if(!record.totalRewards)record.totalRewards={xp:0,sp:0,coins:0,drops:[]};
+ record.totalRewards.xp+=xp;record.totalRewards.sp=Math.round((record.totalRewards.sp+sp)*10)/10;record.totalRewards.coins+=coins;
+ record.totalRewards.drops.push(...drops);
+ if(stageOnly){
+  record.stageRewards=record.stageRewards||[];
+  record.stageRewards[stageIndex]=reward;
+ }else record.reward=reward;
+ player.history.push({type:"quest_reward",questId:quest.id,title:quest.title,questType:quest.type,xp,sp,coins,drops:drops.map(item=>({name:item.name,rarity:item.rarity})),stageIndex:stageOnly?stageIndex:null,at:reward.at});
+ return reward;
+}
+function renderQuestRewardSummary(quest,record,status){
+ if(status==="completed"&&record?.totalRewards){
+  const total=record.totalRewards;
+  return '<div class="task-detail-block"><span class="task-detail-label">ПОЛУЧЕННЫЕ НАГРАДЫ</span><div class="task-detail-rewards"><span>+'+total.xp+' XP</span><span>+'+Number(total.sp).toFixed(1)+' SP</span><span>+'+total.coins+' монет</span><span>Находок: '+total.drops.length+'</span></div></div>'+
+   (total.drops.length?'<div class="task-detail-block"><span class="task-detail-label">ДОБЫЧА</span>'+total.drops.map(item=>'<p>'+escapeHTML(item.name)+' · '+escapeHTML(item.rarity)+'</p>').join("")+'</div>':"");
+ }
+ if(Array.isArray(quest.stages)&&quest.stages.length){
+  const count=quest.stages.length;
+  return '<div class="task-detail-block"><span class="task-detail-label">НАГРАДА ЗА КАЖДУЮ ГЛАВУ</span><div class="task-detail-rewards"><span>+15 XP</span><span>+1.0 SP</span><span>+10 монет</span></div><p>За финальную главу дополнительно: 1 случайная находка.</p></div>';
+ }
+ const config=questRewardConfig[quest.difficulty]||questRewardConfig.medium;
+ return '<div class="task-detail-block"><span class="task-detail-label">ГАРАНТИРОВАННАЯ НАГРАДА</span><div class="task-detail-rewards"><span>+'+config.xp+' XP</span><span>+'+config.sp+' SP</span><span>+'+config.coins+' монет</span><span>Дополнительные выпадения: '+config.drops+'</span></div><p>Редкость каждой находки определяется сложностью квеста, типом и уровнем персонажа.</p></div>';
+}
+function renderInventory(){
+ const root=document.getElementById("inventory-content");if(!root)return;
+ const items=player.inventory.items||[];
+ if(!items.length){root.innerHTML='<div class="empty-panel"><span class="empty-glyph">✧</span><b>Коллекция пока пуста</b><p>Находки из завершённых квестов появятся здесь.</p></div>';return}
+ const counts={};items.forEach(item=>counts[item.rarity]=(counts[item.rarity]||0)+1);
+ root.innerHTML='<div class="inventory-summary"><b>Предметов коллекции: '+items.length+'</b><span>'+questRarityOrder.map(rarity=>(counts[rarity]?escapeHTML(rarity)+': '+counts[rarity]:'')).filter(Boolean).join(' · ')+'</span></div><div class="inventory-list">'+items.slice().reverse().map(item=>'<article class="inventory-item rarity-'+questRarityOrder.indexOf(item.rarity)+'"><div><span class="inventory-rarity">'+escapeHTML(item.rarity)+'</span><h3>'+escapeHTML(item.name)+'</h3><p>Получено за квест «'+escapeHTML(item.sourceQuestTitle||"Квест")+'»</p></div><span class="inventory-item-mark">✦</span></article>').join("")+'</div>';
+}
 function finishQuest(id){
  const quest=questCatalog.find(q=>q.id===id);
  const record=player.quests.find(q=>q.id===id);
@@ -470,24 +584,29 @@ function finishQuest(id){
  if(Array.isArray(quest.stages)&&quest.stages.length){
   const currentStage=Math.max(0,Number(record.stageIndex)||0);
   if(currentStage<quest.stages.length-1){
+   const stageReward=awardQuestReward(quest,record,{chainStage:true,stageIndex:currentStage,finalStage:false});
    record.stageIndex=currentStage+1;
    record.objectiveProgress={};
    record.progress=0;
    record.stageCompletedAt=record.stageCompletedAt||[];
    record.stageCompletedAt[currentStage]=new Date().toISOString();
-   save();renderQuests();openQuestDetails(id);
-   toast("Глава завершена. Открыта следующая глава.");
+   save();renderQuests();renderPlayer();openQuestDetails(id);
+   toast("Глава завершена: +"+stageReward.xp+" XP · +"+stageReward.sp+" SP · +"+stageReward.coins+" монет. Открыта следующая глава.");
    return;
   }
  }
+ const finalReward=Array.isArray(quest.stages)&&quest.stages.length
+  ?awardQuestReward(quest,record,{chainStage:true,stageIndex:Math.max(0,Number(record.stageIndex)||0),finalStage:true})
+  :awardQuestReward(quest,record);
  const completedAt=new Date().toISOString();
  record.status="completed";
  record.completedAt=completedAt;
- player.history.push({type:"quest_completed",questId:quest.id,title:quest.title,questType:quest.type,at:completedAt});
+ player.history.push({type:"quest_completed",questId:quest.id,title:quest.title,questType:quest.type,at:completedAt,totalRewards:record.totalRewards});
  save();
- renderQuests();
+ renderQuests();renderPlayer();renderInventory();
  openQuestDetails(id);
- toast("Квест отмечен завершённым");
+ const dropText=finalReward.drops.length?" · находок: "+finalReward.drops.length:"";
+ toast("Квест завершён: +"+finalReward.xp+" XP · +"+finalReward.sp+" SP · +"+finalReward.coins+" монет"+dropText);
 }
 function closeQuestDetails(){
  const modal=document.getElementById("quest-modal");if(modal)modal.hidden=true;
@@ -533,6 +652,7 @@ function renderStatistics(){
  const statRows=[["Сила","strength"],["Интеллект","intelligence"],["Дисциплина","discipline"],["Энергия","energy"]];
  const history=Array.isArray(player.history)?player.history:[];
  const taskEvents=history.filter(event=>event.type==="task_completed");
+ const questRewardEvents=history.filter(event=>event.type==="quest_reward");
  const loggedXp=taskEvents.reduce((sum,event)=>sum+(Number(event.xp)||0),0);
  const gainedSP={strength:0,intelligence:0,discipline:0,energy:0};
  const difficultyCounts={easy:0,medium:0,hard:0,veryhard:0,challenge:0};
@@ -569,6 +689,7 @@ function renderStatistics(){
   '<article class="stats-overview-card"><span>Уровень</span><b>'+player.progression.level+' / 100</b></article>'+
   '<article class="stats-overview-card"><span>Монеты</span><b>'+player.currency.coins.toLocaleString("ru-RU")+'</b></article>'+
   '<article class="stats-overview-card"><span>Квесты</span><b>'+activeQuests+' активных · '+completedQuests+' завершено</b></article>'+
+  '<article class="stats-overview-card"><span>Награды за квесты</span><b>'+questRewardEvents.length+' начислений</b></article>'+
   '<article class="stats-overview-card"><span>Заданий в истории</span><b>'+taskEvents.length+'</b></article>'+
   '<article class="stats-overview-card"><span>XP из журнала</span><b>'+loggedXp.toLocaleString("ru-RU")+' XP</b></article></div>'+
   '<section class="stats-overview-section"><h3>Характеристики</h3>'+statRows.map(([name,key])=>'<div class="stats-overview-row"><span>'+name+'</span><b>'+player.stats[key].toFixed(1)+'</b></div>').join("")+'</section>'+
