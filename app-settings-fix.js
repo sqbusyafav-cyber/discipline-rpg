@@ -318,7 +318,7 @@ function renderTasks(period="daily"){
  list.querySelectorAll("[data-details]").forEach(b=>b.addEventListener("click",()=>openTaskDetails(b.dataset.details,period)));
 }
 const questCatalog=[
- {id:"q-ordinary-first-step",type:"ordinary",title:"Первый рубеж",description:"Выбери одну небольшую цель, которую давно откладывал, и доведи её до конкретного результата.",difficulty:"medium",rarity:"Обычный",stat:"discipline",secondary:"intelligence",rewardLabel:"XP · SP · возможная находка",requirement:"Доступен с 1 уровня"},
+ {id:"q-ordinary-first-step",type:"ordinary",title:"Первый рубеж",description:"Самостоятельно поставь небольшую личную цель и доведи её до конкретного результата.",objectives:[{kind:"custom_goal",label:"Личная цель",target:1}],difficulty:"medium",rarity:"Обычный",stat:"discipline",secondary:"intelligence",rewardLabel:"XP · SP · возможная находка",requirement:"Доступен с 1 уровня"},
  {id:"q-special-inner-strength",type:"special",title:"Проверка характера",description:"Выполни личную задачу, требующую заметного усилия и последовательности.",difficulty:"hard",rarity:"Редкий",stat:"strength",secondary:"discipline",rewardLabel:"XP · SP · редкая награда",requirement:"Требует характеристики 3+"},
  {id:"q-chain-path",type:"chain",title:"Путь становления",description:"Начни последовательную цепочку испытаний. Следующая глава откроется после завершения предыдущей.",difficulty:"medium",rarity:"Особая",stat:"intelligence",secondary:"discipline",rewardLabel:"Награды за этапы цепочки",requirement:"Главы открываются последовательно"},
  {id:"q-trial-awakening",type:"trial",title:"Испытание пробуждения",description:"Прими комплексный вызов, объединяющий несколько направлений развития.",difficulty:"veryhard",rarity:"Эпическая",stat:"energy",secondary:"strength",rewardLabel:"XP · SP · особая добыча",requirement:"Открывается по условиям прогресса"}
@@ -347,12 +347,14 @@ function openQuestDetails(id){
  document.getElementById("quest-modal-title").textContent=quest.title;
  const content=document.getElementById("quest-modal-content");
  const lockReason=questLockReason(quest);
-  const stateNote=status==="locked"?lockReason:status==="active"?"Квест находится в активных. После выполнения цели подтверди завершение — запись появится в истории.":status==="completed"?"Квест завершён "+(record?.completedAt?new Date(record.completedAt).toLocaleString("ru-RU"):"")+".":"Ознакомься с описанием перед принятием квеста.";
+ const customGoal=quest.id==="q-ordinary-first-step";
+ const goalMarkup=customGoal&&status==="available"?'<div class="task-detail-block"><label class="task-detail-label" for="quest-custom-goal">ТВОЯ ЛИЧНАЯ ЦЕЛЬ</label><textarea id="quest-custom-goal" class="quest-goal-input" maxlength="180" rows="3" placeholder="Например: разобрать рабочий стол и закончить важную задачу"></textarea><p>Сформулируй конкретный результат, который сможешь проверить.</p></div>':customGoal&&record?.goal?'<div class="task-detail-block"><span class="task-detail-label">ТВОЯ ЦЕЛЬ</span><p>'+escapeHTML(record.goal)+'</p></div>':"";
+ const stateNote=status==="locked"?lockReason:status==="active"?"Квест находится в активных. После выполнения цели подтверди завершение — запись появится в истории.":status==="completed"?"Квест завершён "+(record?.completedAt?new Date(record.completedAt).toLocaleString("ru-RU"):"")+".":"Ознакомься с описанием перед принятием квеста.";
  content.innerHTML='<div class="task-detail-block"><span class="task-detail-label">ОПИСАНИЕ</span><p>'+escapeHTML(quest.description)+'</p></div>'+
   '<div class="task-detail-block"><span class="task-detail-label">СЛОЖНОСТЬ И РЕДКОСТЬ</span><p>'+escapeHTML(difficultyNames[quest.difficulty])+' · '+escapeHTML(quest.rarity)+'</p></div>'+
   '<div class="task-detail-block"><span class="task-detail-label">ХАРАКТЕРИСТИКИ</span><p>'+escapeHTML(statNames[quest.stat])+' — основная · '+escapeHTML(statNames[quest.secondary])+' — дополнительная</p></div>'+
   '<div class="task-detail-block"><span class="task-detail-label">УСЛОВИЯ ДОСТУПА</span><p>'+escapeHTML(quest.requirement)+'</p></div>'+
-  '<div class="task-detail-block"><span class="task-detail-label">КАТЕГОРИИ НАГРАД</span><p>'+escapeHTML(quest.rewardLabel)+'</p></div>'+(record&&status==="active"?renderQuestObjectiveProgress(quest,record):"")+
+  '<div class="task-detail-block"><span class="task-detail-label">КАТЕГОРИИ НАГРАД</span><p>'+escapeHTML(quest.rewardLabel)+'</p></div>'+goalMarkup+(record&&status==="active"?renderQuestObjectiveProgress(quest,record):"")+
   '<p class="task-detail-note">'+escapeHTML(stateNote)+'</p>';
  const actions=document.getElementById("quest-modal-actions");
  const accept=document.getElementById("quest-modal-accept");
@@ -421,6 +423,11 @@ function finishQuest(id){
  const record=player.quests.find(q=>q.id===id);
  if(!quest||!record||record.status!=="active")return;
  if(!window.confirm("Подтвердить, что квест «"+quest.title+"» действительно выполнен?"))return;
+ if(quest.id==="q-ordinary-first-step"){
+  if(!record.goal){toast("У квеста не указана личная цель");return}
+  if(!record.objectiveProgress)record.objectiveProgress={};
+  record.objectiveProgress[0]=1;record.progress=100;
+ }
  const completedAt=new Date().toISOString();
  record.status="completed";
  record.completedAt=completedAt;
@@ -441,7 +448,12 @@ document.getElementById("quest-modal-accept")?.addEventListener("click",()=>{
  const active=player.quests.filter(q=>q.status==="active");
  const totalLimit=Object.values(questLimits).reduce((a,b)=>a+b,0);
  if(active.length>=totalLimit||active.filter(q=>q.type===quest.type).length>=questLimits[quest.type]){toast("Достигнут лимит активных квестов");return}
- player.quests.push({id:quest.id,type:quest.type,status:"active",acceptedAt:new Date().toISOString(),progress:0});
+ let goal="";
+ if(quest.id==="q-ordinary-first-step"){
+  goal=(document.getElementById("quest-custom-goal")?.value||"").trim();
+  if(goal.length<5){toast("Опиши цель чуть конкретнее (минимум 5 символов)");return}
+ }
+ player.quests.push({id:quest.id,type:quest.type,status:"active",acceptedAt:new Date().toISOString(),progress:0,...(quest.id==="q-ordinary-first-step"?{goal,objectiveProgress:{0:0}}:{})});
  save();closeQuestDetails();renderQuests();toast("Квест добавлен в активные");
 });
 function renderQuests(){
@@ -459,8 +471,9 @@ function renderQuests(){
   const lock=questLockReason(q);
   const record=player.quests.find(item=>item.id===q.id);
   const objectiveProgress=status==="active"&&record?questObjectiveProgress(q,record):[];
+  const goalMarkup=status==="active"&&record?.goal?'<p class="quest-card-goal">ЦЕЛЬ: '+escapeHTML(record.goal)+'</p>':"";
   const progressMarkup=objectiveProgress.length?'<div class="quest-card-progress"><div class="quest-card-progress-label"><span>ПРОГРЕСС</span><b>'+objectiveProgress.filter(item=>item.done).length+' / '+objectiveProgress.length+' целей</b></div><div class="history-breakdown-track"><i style="width:'+Math.round(objectiveProgress.filter(item=>item.done).length/objectiveProgress.length*100)+'%"></i></div></div>':"";
-   return '<article class="quest-card '+(status==="locked"?"is-locked":"")+'"><div class="quest-card-top"><span class="quest-type-label">'+questTypeNames[q.type]+'</span><span class="quest-rarity">'+escapeHTML(q.rarity)+'</span></div><h3>'+escapeHTML(q.title)+'</h3><p>'+escapeHTML(q.description)+'</p><div class="quest-meta"><span>'+escapeHTML(difficultyNames[q.difficulty])+'</span><span>'+escapeHTML(statNames[q.stat])+' / '+escapeHTML(statNames[q.secondary])+'</span><span>'+escapeHTML(q.rewardLabel)+'</span></div>'+(lock?'<p class="quest-lock-note">⌑ '+escapeHTML(lock)+'</p>':'')+progressMarkup+'<button class="quest-action" data-quest-details="'+escapeHTML(q.id)+'">'+(status==="locked"?"Условия не выполнены":status==="active"?"Открыть активный квест":status==="completed"?"Посмотреть результат":"Подробнее о квесте")+'</button></article>';
+   return '<article class="quest-card '+(status==="locked"?"is-locked":"")+'"><div class="quest-card-top"><span class="quest-type-label">'+questTypeNames[q.type]+'</span><span class="quest-rarity">'+escapeHTML(q.rarity)+'</span></div><h3>'+escapeHTML(q.title)+'</h3><p>'+escapeHTML(q.description)+'</p><div class="quest-meta"><span>'+escapeHTML(difficultyNames[q.difficulty])+'</span><span>'+escapeHTML(statNames[q.stat])+' / '+escapeHTML(statNames[q.secondary])+'</span><span>'+escapeHTML(q.rewardLabel)+'</span></div>'+(lock?'<p class="quest-lock-note">⌑ '+escapeHTML(lock)+'</p>':'')+goalMarkup+progressMarkup+'<button class="quest-action" data-quest-details="'+escapeHTML(q.id)+'">'+(status==="locked"?"Условия не выполнены":status==="active"?"Открыть активный квест":status==="completed"?"Посмотреть результат":"Подробнее о квесте")+'</button></article>';
  }).join("");
  list.querySelectorAll("[data-quest-details]").forEach(button=>button.addEventListener("click",()=>openQuestDetails(button.dataset.questDetails)));
 }
