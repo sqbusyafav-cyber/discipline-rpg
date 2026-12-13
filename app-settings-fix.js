@@ -124,7 +124,9 @@ document.querySelectorAll("[data-subpage]").forEach(b=>b.addEventListener("click
  const settingsTools=document.getElementById("settings-tools");
  const genericEmpty=document.getElementById("generic-subpage-empty");
  if(settingsTools)settingsTools.hidden=b.dataset.subpage!=="settings";
- if(genericEmpty)genericEmpty.hidden=b.dataset.subpage==="settings"||b.dataset.subpage==="statistics";
+ if(genericEmpty)genericEmpty.hidden=b.dataset.subpage==="settings"||b.dataset.subpage==="statistics"||b.dataset.subpage==="inventory";
+ const inventoryContent=document.getElementById("inventory-content");if(inventoryContent)inventoryContent.hidden=b.dataset.subpage!=="inventory";
+ if(b.dataset.subpage==="inventory")renderInventory();
  const statsContent=document.getElementById("statistics-content");if(statsContent)statsContent.hidden=b.dataset.subpage!=="statistics";
  if(b.dataset.subpage==="statistics")renderStatistics();
  sub.hidden=false;sub.scrollIntoView({behavior:"smooth",block:"start"})
