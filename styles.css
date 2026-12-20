@@ -386,3 +386,51 @@ button:active{transform:translateY(1px)}
 @media(prefers-reduced-motion:reduce){
  .camp-character,.camp-breath:before{animation:none!important}
 }
+
+
+/* CAMP IDLE MOTION — slow movement, browser-composited frames */
+.camp-character-wrap{
+  transform-origin:50% 88%;
+  animation:camp-idle-sway 5.2s ease-in-out infinite;
+  will-change:transform;
+}
+@keyframes camp-idle-sway{
+  0%,100%{transform:translate3d(0,0,0) rotate(0deg)}
+  25%{transform:translate3d(0,-1px,0) rotate(-.35deg)}
+  50%{transform:translate3d(0,-1.5px,0) rotate(0deg)}
+  75%{transform:translate3d(0,-.5px,0) rotate(.3deg)}
+}
+.camp-fire-flame{
+  transform-box:fill-box;
+  transform-origin:50% 100%;
+  animation:camp-fire-idle 2.7s ease-in-out infinite alternate;
+  will-change:transform,opacity;
+}
+@keyframes camp-fire-idle{
+  0%{transform:scaleX(.96) scaleY(.94);opacity:.88}
+  45%{transform:scaleX(1.015) scaleY(1.025);opacity:1}
+  100%{transform:scaleX(.985) scaleY(.97);opacity:.93}
+}
+.camp-fire-glow{
+  transform-box:fill-box;
+  transform-origin:50% 50%;
+  animation:camp-glow-idle 4.4s ease-in-out infinite alternate;
+  will-change:transform,opacity;
+}
+@keyframes camp-glow-idle{
+  from{transform:scale(.97);opacity:.72}
+  to{transform:scale(1.035);opacity:.9}
+}
+.camp-breath{
+  animation:camp-breath-slow 11s ease-in-out infinite;
+  will-change:transform,opacity;
+}
+@keyframes camp-breath-slow{
+  0%,70%,100%{opacity:0;transform:translate3d(0,0,0) scale(.72)}
+  74%{opacity:.42}
+  84%{opacity:.2;transform:translate3d(13px,-17px,0) scale(1.18)}
+  91%{opacity:0;transform:translate3d(20px,-25px,0) scale(1.32)}
+}
+@media(prefers-reduced-motion:reduce){
+ .camp-character-wrap,.camp-fire-flame,.camp-fire-glow,.camp-breath{animation:none!important}
+}
