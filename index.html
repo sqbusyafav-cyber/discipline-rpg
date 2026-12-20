@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#09090D"><meta name="description" content="DISCIPLINE RPG — твой путь к силе и дисциплине.">
-<title>DISCIPLINE RPG</title><link rel="stylesheet" href="./styles.css?v=23">
+<title>DISCIPLINE RPG</title><link rel="stylesheet" href="./styles.css?v=24">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -12,7 +12,42 @@
 <main id="app-main">
 <section class="screen is-active" id="screen-home" data-screen="home">
 <div class="screen-heading"><div><p class="eyebrow">ТВОЁ ПУТЕШЕСТВИЕ</p><h1>Главная</h1></div><span class="status-orb"></span></div>
-<article class="camp-stage panel" aria-label="Лагерь у костра"><img class="camp-scene-image" src="./assets/camp-scene.svg" alt="Пиксельный лагерь в ночном лесу с костром и путником" fetchpriority="high"><span class="camp-breath" aria-hidden="true"></span><div class="camp-hud"><div class="camp-level"><span>LV.</span><strong id="hero-level">01</strong></div><div class="camp-xp"><span id="hero-xp">0 / 150 XP</span><div class="xp-track"><span id="hero-xp-bar"></span></div></div></div><div class="camp-caption"><div><span class="eyebrow">ПУТНИК БЕЗДНЫ</span><h2 id="hero-name">Путник Бездны</h2><p id="hero-title">Новичок · Путь только начинается</p></div><span class="camp-fire-mark" aria-hidden="true">✦</span></div></article>
+<article class="camp-stage panel" aria-label="Пиксельный лагерь у костра">
+<svg class="camp-background" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Ночной лес, палатка и костёр">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#111326"/><stop offset=".58" stop-color="#25243a"/><stop offset="1" stop-color="#57402f"/></linearGradient><linearGradient id="ground" x2="0" y2="1"><stop stop-color="#34332b"/><stop offset="1" stop-color="#171b19"/></linearGradient><radialGradient id="fireglow"><stop stop-color="#e89a45" stop-opacity=".75"/><stop offset="1" stop-color="#d56a24" stop-opacity="0"/></radialGradient></defs>
+<rect width="960" height="540" fill="url(#sky)"/><circle cx="710" cy="112" r="43" fill="#d4cbd0"/><circle cx="694" cy="100" r="12" fill="#aaa5b1"/><circle cx="727" cy="125" r="9" fill="#aaa5b1"/>
+<path d="M0 245L95 120 160 238 250 95 330 242 440 118 525 250 635 105 720 240 815 90 960 248V390H0Z" fill="#171c26"/>
+<g fill="#101a19"><path d="M0 320L55 120 110 320Z"/><path d="M55 320L125 80 195 320Z"/><path d="M165 320L230 115 295 320Z"/><path d="M270 320L345 65 420 320Z"/><path d="M390 320L455 125 520 320Z"/><path d="M535 320L600 78 665 320Z"/><path d="M665 320L740 60 815 320Z"/><path d="M790 320L865 92 940 320Z"/><path d="M875 320L930 145 985 320Z"/></g>
+<g fill="#26352c"><path d="M0 350L45 205 90 350Z"/><path d="M115 350L170 180 225 350Z"/><path d="M230 350L285 205 340 350Z"/><path d="M360 350L420 185 480 350Z"/><path d="M500 350L555 195 610 350Z"/><path d="M640 350L700 170 760 350Z"/><path d="M770 350L830 190 890 350Z"/><path d="M880 350L930 205 980 350Z"/></g>
+<path d="M0 330Q180 300 340 340T680 320T960 340V540H0Z" fill="url(#ground)"/><path d="M0 430Q260 360 480 430T960 415V540H0Z" fill="#292a23"/><path d="M0 475L960 455" stroke="#514333" stroke-width="8" stroke-dasharray="34 22"/>
+<g fill="#555044"><rect x="45" y="420" width="50" height="18"/><rect x="115" y="465" width="30" height="12"/><rect x="800" y="438" width="52" height="18"/><rect x="900" y="485" width="34" height="14"/></g>
+<g stroke="#191918" stroke-width="9" stroke-linejoin="round"><path d="M690 378L820 235 940 378Z" fill="#49352d"/><path d="M820 235V378" fill="none"/><path d="M700 375L820 258 930 375" fill="none" stroke="#80614a" stroke-width="5"/></g><path d="M820 380V304Q820 280 842 304V380" fill="#17171a"/>
+<rect x="883" y="265" width="17" height="32" fill="#bb7837"/><rect x="888" y="270" width="7" height="22" fill="#ffcf70"/>
+<g fill="#60452f" stroke="#231c18" stroke-width="5"><rect x="60" y="365" width="90" height="70"/><rect x="165" y="390" width="65" height="48"/><rect x="72" y="345" width="65" height="20"/></g><path d="M65 382H145M175 405H220" stroke="#a17a4c" stroke-width="4"/>
+<ellipse cx="695" cy="420" rx="150" ry="80" fill="url(#fireglow)"/>
+<g fill="#50483e" stroke="#171716" stroke-width="7"><ellipse cx="700" cy="435" rx="78" ry="24"/><rect x="642" y="419" width="118" height="20" rx="7"/></g>
+<g fill="#f3a342"><path d="M680 420Q650 378 690 338Q683 375 710 385Q735 348 715 320Q770 385 718 420Z"/><path d="M696 420Q680 390 704 365Q703 392 720 398Q731 380 721 365Q752 408 718 420Z" fill="#ffe18b"/></g>
+<g fill="#e6a14e"><rect x="635" y="337" width="5" height="9"/><rect x="755" y="330" width="4" height="8"/><rect x="744" y="300" width="4" height="6"/><rect x="666" y="310" width="4" height="7"/></g>
+<g fill="#151d19"><path d="M0 520L30 455 58 520Z"/><path d="M85 540L125 455 165 540Z"/><path d="M820 540L865 450 910 540Z"/><path d="M910 540L945 470 980 540Z"/></g>
+</svg>
+<div class="camp-character-wrap" aria-hidden="true"><svg class="camp-character" viewBox="0 0 160 260" shape-rendering="crispEdges">
+<g stroke="#211b1b" stroke-width="5" stroke-linejoin="miter">
+<!-- hair -->
+<path fill="#29232a" d="M48 30L48 15 62 15 62 7 100 7 100 15 116 15 116 29 124 29 124 58 112 58 108 44 96 48 84 39 72 49 58 44 56 60 43 58Z"/>
+<!-- face -->
+<path fill="#d8a17c" d="M52 40H110V88H100V104H64V90H52Z"/><path fill="#332629" d="M57 64H68V72H57ZM91 64H102V72H91Z"/><path fill="#6d3932" d="M75 87H91V92H75Z"/>
+<!-- neck -->
+<path fill="#c88e6b" d="M70 101H94V122H70Z"/>
+<!-- shirt -->
+<path fill="#c8c0a9" d="M54 112H109L124 137 113 158 109 211H49L45 158 34 137Z"/><path fill="#eee2c9" d="M75 113H91L84 144Z"/><path fill="#8f8a78" d="M53 119L68 132 62 151 47 143ZM105 119L92 132 98 151 114 143Z"/><path fill="#584438" d="M49 158H111V170H49Z"/>
+<!-- trousers -->
+<path fill="#555743" d="M49 170H111L108 218 96 239H80L77 195 71 239H53L45 216Z"/><path fill="#74775a" d="M52 177H72L67 218H53ZM87 177H106L99 218H84Z"/>
+<!-- boots -->
+<path fill="#49352d" d="M52 233H72V249H39V241H52ZM87 233H103L115 241V249H80V241Z"/>
+</g></svg></div>
+<span class="camp-breath" aria-hidden="true"></span>
+<div class="camp-hud"><div class="camp-level"><span>LV.</span><strong id="hero-level">01</strong></div><div class="camp-xp"><span id="hero-xp">0 / 150 XP</span><div class="xp-track"><span id="hero-xp-bar"></span></div></div></div>
+<div class="camp-caption"><div><span class="eyebrow">ПУТНИК БЕЗДНЫ</span><h2 id="hero-name">Путник Бездны</h2><p id="hero-title">Новичок · Путь только начинается</p></div><span class="camp-fire-mark" aria-hidden="true">✦</span></div></article>
 <div class="section-title"><h2>Характеристики</h2><span class="section-note">4 атрибута</span></div>
 <div class="stats-grid"><article class="stat-card"><span class="stat-icon">⚔</span><span class="stat-name">СИЛА</span><strong>1.0</strong></article><article class="stat-card"><span class="stat-icon">✦</span><span class="stat-name">ИНТЕЛЛЕКТ</span><strong>1.0</strong></article><article class="stat-card"><span class="stat-icon">⬟</span><span class="stat-name">ДИСЦИПЛИНА</span><strong>1.0</strong></article><article class="stat-card"><span class="stat-icon">☼</span><span class="stat-name">ЭНЕРГИЯ</span><strong>1.0</strong></article></div>
 <div class="section-title"><h2>Ежедневные задания</h2><span class="section-note" id="home-task-progress">0 / 5</span></div><button class="feature-row" data-go="tasks"><span class="feature-icon">▤</span><span><b>Пять испытаний ждут тебя</b><small>2 постоянные привычки · 3 меняющихся задания</small></span><span class="row-arrow">›</span></button>
